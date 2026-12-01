@@ -1,10 +1,9 @@
-
 package br.com.estuda.apoioestudos.controllers;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.http.ResponseEntity;
 
 import br.com.estuda.apoioestudos.services.StatusService;
 import br.com.estuda.apoioestudos.dtos.StatusResponse;
