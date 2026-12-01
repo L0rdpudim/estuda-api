@@ -1,0 +1,424 @@
+## Contexto geral do projeto
+
+O projeto **Apoio Estudos API** é uma aplicação backend desenvolvida em **Java 21**, utilizando **Spring Boot 4.1.2**, responsável por oferecer serviços de autenticação, gerenciamento de usuários e consulta de conteúdos educacionais.
+
+A aplicação utiliza uma arquitetura organizada em camadas:
+
+```text
+Requisição HTTP
+      ↓
+Controller
+      ↓
+Service
+      ↓
+Repository
+      ↓
+PostgreSQL
+```
+
+O banco de dados é versionado pelo **Flyway**, enquanto o **Spring Data JPA/Hibernate** realiza o mapeamento entre as entidades Java e as tabelas do PostgreSQL.
+
+---
+
+## Inicialização da aplicação
+
+O ponto de entrada está em:
+
+`src/main/java/br/com/estuda/apoioestudos/ApoioEstudosApiApplication.java`
+
+Essa classe contém o método `main` e inicializa o Spring Boot por meio de:
+
+```java
+SpringApplication.run(...)
+```
+
+A configuração geral está em:
+
+- `src/main/resources/application.properties`
+- `src/main/resources/application-local.properties`
+- `src/test/resources/application-test.properties`
+
+Esses arquivos definem:
+
+- Nome da aplicação.
+- Porta `8080`.
+- Conexão com PostgreSQL.
+- Configurações do JPA.
+- Configuração do Flyway.
+- Tempo de expiração dos tokens JWT.
+- Configurações específicas para ambiente local e testes.
+
+---
+
+## Segurança e autenticação
+
+A configuração de segurança está em:
+
+`src/main/java/br/com/estuda/apoioestudos/config/SecurityConfig.java`
+
+Essa classe configura:
+
+- API stateless.
+- Autenticação por Bearer Token.
+- Desativação de login por formulário e HTTP Basic.
+- Proteção das rotas por perfil.
+- Permissão pública para status, cadastro e login.
+- Restrição das rotas de professores e estudantes.
+
+As principais regras são:
+
+```text
+/api/v1/status              → público
+/api/v1/auth/cadastro       → público
+/api/v1/auth/login          → público
+/api/v1/professores/**      → requer PROFESSOR
+/api/v1/estudantes/**       → requer ESTUDANTE
+```
+
+O filtro responsável por interceptar e validar os tokens está em:
+
+`src/main/java/br/com/estuda/apoioestudos/config/JwtAuthenticationFilter.java`
+
+Ele:
+
+1. Lê o header `Authorization`.
+2. Verifica se ele utiliza o formato `Bearer <token>`.
+3. Valida o token.
+4. Obtém o ID do usuário.
+5. Carrega o usuário no banco.
+6. Registra a autenticação no contexto do Spring Security.
+
+---
+
+## Funcionamento do `JwtService`
+
+O arquivo principal relacionado ao JWT é:
+
+`src/main/java/br/com/estuda/apoioestudos/usuario/service/JwtService.java`
+
+O `JwtService` é responsável por criar e validar tokens JWT.
+
+### Geração da chave
+
+Quando `app.jwt.secret` não está configurada, o serviço gera uma chave aleatória HS256:
+
+```java
+Jwts.SIG.HS256.key().build()
+```
+
+Quando uma chave é fornecida pela variável de ambiente `JWT_SECRET`, ela é usada após a validação de tamanho mínimo.
+
+A chave aleatória é criada novamente a cada inicialização da aplicação. Portanto, tokens emitidos antes de um reinício deixam de ser válidos. Em ambientes persistentes, é recomendado configurar uma chave fixa e segura por variável de ambiente.
+
+### Geração do token
+
+O método `gerarToken` cria um token contendo:
+
+- ID do usuário.
+- E-mail.
+- Perfil.
+- Status de validação do professor, quando aplicável.
+- Data de emissão.
+- Data de expiração.
+
+### Validação do token
+
+O método `validarToken` verifica a assinatura do JWT e retorna seus claims. Caso o token esteja expirado, inválido ou tenha sido alterado, a validação falha.
+
+A validade padrão é de uma hora e pode ser alterada por:
+
+```properties
+app.jwt.expiration=PT1H
+```
+
+---
+
+## Módulo de usuários
+
+O módulo de usuários está em:
+
+`src/main/java/br/com/estuda/apoioestudos/usuario/`
+
+### Entidade `Usuario`
+
+Arquivo:
+
+`usuario/entity/Usuario.java`
+
+Representa a conta do usuário e armazena:
+
+- Nome.
+- E-mail.
+- Hash da senha.
+- Status ativo.
+- Datas de criação e atualização.
+- Perfil associado.
+
+A senha nunca é armazenada diretamente. Ela é convertida para hash utilizando BCrypt.
+
+### Entidade `PerfilUsuario`
+
+Arquivo:
+
+`usuario/entity/PerfilUsuario.java`
+
+Representa os dados de autorização do usuário, como:
+
+- Tipo do perfil.
+- Estudante ou professor.
+- Status de validação do professor.
+
+### `UsuarioRepository`
+
+Arquivo:
+
+`usuario/repository/UsuarioRepository.java`
+
+Responsável pelas consultas relacionadas aos usuários, como:
+
+- Buscar por e-mail.
+- Verificar se um e-mail já existe.
+- Persistir novos usuários.
+
+### `UsuarioService`
+
+Arquivo:
+
+`usuario/service/UsuarioService.java`
+
+Concentra as regras de negócio para:
+
+- Cadastro.
+- Validação de senha.
+- Normalização de e-mail.
+- Verificação de duplicidade.
+- Autenticação.
+- Geração do token JWT.
+
+### `UsuarioController`
+
+Arquivo:
+
+`usuario/controller/UsuarioController.java`
+
+Disponibiliza endpoints de:
+
+- Cadastro.
+- Login.
+- Consulta do usuário autenticado.
+
+Os DTOs utilizados nesse fluxo estão em:
+
+`usuario/dto/`
+
+Eles representam as requisições e respostas de autenticação sem expor informações sensíveis, como o hash da senha.
+
+---
+
+## Módulo de conteúdos educacionais
+
+O módulo de conteúdos está em:
+
+`src/main/java/br/com/estuda/apoioestudos/conteudo/`
+
+A hierarquia do catálogo é:
+
+```text
+Etapa de ensino
+    └── Ano escolar
+          └── Disciplina
+                └── Aula
+                      └── Material didático
+```
+
+### Entidades
+
+Os arquivos principais são:
+
+- `conteudo/entity/EntidadeCatalogo.java`
+- `conteudo/entity/EtapaEnsino.java`
+- `conteudo/entity/AnoEscolar.java`
+- `conteudo/entity/Disciplina.java`
+- `conteudo/entity/Aula.java`
+- `conteudo/entity/MaterialDidatico.java`
+- `conteudo/entity/TipoMaterialDidatico.java`
+
+`EntidadeCatalogo` centraliza o ID das entidades do catálogo.
+
+Cada entidade possui relacionamentos JPA com o nível seguinte da hierarquia. As listas são ordenadas pelo campo `ordem`.
+
+Os materiais podem ser:
+
+- `TEXTO`
+- `VIDEO`
+- `REFERENCIA`
+
+### Repositories
+
+Os repositórios estão em:
+
+`conteudo/repository/`
+
+Eles permitem consultar os dados por relacionamento:
+
+- Etapas de ensino.
+- Anos de uma etapa.
+- Disciplinas de um ano.
+- Aulas de uma disciplina.
+
+### `CatalogoEducacionalService`
+
+Arquivo:
+
+`conteudo/service/CatalogoEducacionalService.java`
+
+Responsável por:
+
+- Consultar as etapas.
+- Consultar os anos escolares.
+- Consultar as disciplinas.
+- Consultar as aulas.
+- Consultar o conteúdo completo de uma aula.
+- Converter entidades em DTOs.
+- Verificar se os IDs informados existem.
+- Retornar erro quando um recurso não é encontrado.
+
+As consultas são realizadas com `@Transactional(readOnly = true)`.
+
+### `CatalogoEducacionalController`
+
+Arquivo:
+
+`conteudo/controller/CatalogoEducacionalController.java`
+
+Disponibiliza os endpoints:
+
+```text
+GET /api/v1/estudantes/catalogo/etapas
+GET /api/v1/estudantes/catalogo/etapas/{etapaId}/anos
+GET /api/v1/estudantes/catalogo/anos/{anoId}/disciplinas
+GET /api/v1/estudantes/catalogo/disciplinas/{disciplinaId}/aulas
+GET /api/v1/estudantes/catalogo/aulas/{aulaId}
+```
+
+Essas rotas exigem autenticação de estudante.
+
+Os DTOs estão em:
+
+`conteudo/dto/`
+
+Eles impedem que as entidades JPA sejam expostas diretamente pela API.
+
+---
+
+## Tratamento de erros
+
+O tratamento global está em:
+
+`src/main/java/br/com/estuda/apoioestudos/common/ApiExceptionHandler.java`
+
+Essa classe converte exceções em respostas HTTP padronizadas.
+
+Exemplos:
+
+```text
+400 Bad Request       → dados inválidos
+401 Unauthorized      → credenciais ou token inválido
+403 Forbidden         → usuário sem permissão
+404 Not Found         → recurso inexistente
+409 Conflict          → e-mail já cadastrado
+```
+
+A exceção específica do catálogo está em:
+
+`conteudo/service/CatalogoNaoEncontradoException.java`
+
+Ela é usada quando uma etapa, ano, disciplina ou aula não existe.
+
+---
+
+## Endpoint de status
+
+O endpoint de status é dividido em:
+
+- `controllers/StatusController.java`
+- `services/StatusService.java`
+- `dtos/StatusResponse.java`
+
+O endpoint:
+
+```text
+GET /api/v1/status
+```
+
+é público e serve para verificar se a API está funcionando.
+
+---
+
+## Banco de dados e migrations
+
+As migrations estão em:
+
+`src/main/resources/db/migration/`
+
+Principais arquivos:
+
+- `V1__configuracao_inicial.sql`
+- `V2__usuarios.sql`
+- `V3__catalogo_educacional.sql`
+
+A migration `V3` cria as tabelas:
+
+```text
+tb_etapa_ensino
+tb_ano_escolar
+tb_disciplina
+tb_aula
+tb_material_didatico
+```
+
+Também são definidas:
+
+- Chaves estrangeiras.
+- Relacionamentos em cascata.
+- Restrições de campos obrigatórios.
+- Ordem dos itens.
+- Unicidade por nível da hierarquia.
+- Tipos válidos de material didático.
+
+---
+
+## Testes
+
+Os testes estão em:
+
+`src/test/java/br/com/estuda/apoioestudos/`
+
+Os principais grupos são:
+
+- Testes de contexto da aplicação.
+- Testes de conexão com o banco.
+- Testes do filtro JWT.
+- Testes de usuários.
+- Testes de entidades.
+- Testes do repositório do catálogo.
+- Testes de integração dos endpoints do catálogo.
+
+O teste principal do catálogo é:
+
+`conteudo/controller/CatalogoEducacionalControllerIntegrationTest.java`
+
+Ele valida:
+
+- Navegação pela hierarquia educacional.
+- Consulta dos materiais de uma aula.
+- Autenticação obrigatória.
+- Respostas `404` para IDs inexistentes.
+
+A execução da suíte é feita com:
+
+```powershell
+.\mvnw.cmd test
+```
+
+O projeto atualmente possui testes de integração que dependem de um PostgreSQL ativo e configurado.
