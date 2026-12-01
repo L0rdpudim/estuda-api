@@ -95,7 +95,7 @@ A variável `DB_PASSWORD` precisa ser definida novamente quando um novo terminal
 
 ### Configurar a chave dos tokens
 
-A aplicação assina os tokens JWT com a variável de ambiente `JWT_SECRET`. Configure uma chave aleatória com pelo menos 32 caracteres/bytes antes de iniciar a API. Não reutilize a chave de testes nem publique essa chave no repositório.
+A aplicação gera uma chave aleatória para assinar os tokens JWT quando `JWT_SECRET` não estiver configurada. Essa chave é recriada a cada inicialização, invalidando tokens emitidos antes do reinício. Para ambientes persistentes, configure `JWT_SECRET` com uma chave aleatória de pelo menos 32 caracteres/bytes e não publique essa chave no repositório.
 
 **Windows — PowerShell:**
 

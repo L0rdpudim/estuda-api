@@ -24,25 +24,30 @@ public class JwtService {
     private final Duration validade;
 
     public JwtService(
-        @Value("${app.jwt.secret}") String segredo,
+        @Value("${app.jwt.secret:}") String segredo,
         @Value("${app.jwt.expiration:PT1H}") Duration validade
     ) {
-        byte[] bytes = segredo.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length < 32) {
-            throw new IllegalArgumentException(
-                "A configuração app.jwt.secret deve possuir ao menos 32 bytes."
-            );
-        }
-
         if (validade.isZero() || validade.isNegative()) {
             throw new IllegalArgumentException(
                 "A configuração app.jwt.expiration deve ser positiva."
             );
         }
 
-        this.chave = Keys.hmacShaKeyFor(bytes);
+        this.chave = segredo == null || segredo.isBlank()
+            ? Jwts.SIG.HS256.key().build()
+            : criarChaveConfigurada(segredo);
         this.parser = Jwts.parser().verifyWith(chave).build();
         this.validade = validade;
+    }
+
+    private SecretKey criarChaveConfigurada(String segredo) {
+        byte[] bytes = segredo.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < 32) {
+            throw new IllegalArgumentException(
+                "A configuração app.jwt.secret deve possuir ao menos 32 bytes."
+            );
+        }
+        return Keys.hmacShaKeyFor(bytes);
     }
 
     public String gerarToken(Usuario usuario) {
