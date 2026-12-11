@@ -60,7 +60,7 @@ src/main/java/br/com/estuda/apoioestudos/
         └── UsuarioService.java
 ```
 
-Os endpoints de status e cadastro/autenticação estão implementados. O módulo `usuario` mantém o domínio, DTOs, service e persistência de contas/perfis. O módulo `conteudo` modela o catálogo pela hierarquia `EtapaEnsino → AnoEscolar → Disciplina → Aula`; aulas podem conter materiais textuais, vídeos e referências, ordenados para exibição. O catálogo ainda não possui endpoints HTTP. A camada `config` valida tokens JWT Bearer, torna a API stateless e associa permissões efetivas ao usuário autenticado.
+Os endpoints de status e cadastro/autenticação estão implementados. O módulo `usuario` mantém o domínio, DTOs, service e persistência de contas/perfis. O módulo `conteudo` modela o catálogo pela hierarquia `EtapaEnsino → AnoEscolar → Disciplina → Aula`; aulas podem conter materiais textuais, vídeos e referências, ordenados para exibição. O catálogo público é exposto em `/api/v1/catalogo/**`. A camada `config` valida tokens JWT Bearer (que carregam só o ID do usuário), carrega o usuário e o perfil do banco a cada requisição, torna a API stateless e associa as permissões efetivas ao usuário autenticado.
 
 ## 3. Estrutura prevista
 

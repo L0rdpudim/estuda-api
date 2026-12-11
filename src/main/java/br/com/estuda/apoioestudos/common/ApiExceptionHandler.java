@@ -1,65 +1,79 @@
 package br.com.estuda.apoioestudos.common;
 
+import java.io.IOException;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import br.com.estuda.apoioestudos.conteudo.service.CatalogoNaoEncontradoException;
 import br.com.estuda.apoioestudos.usuario.service.CredenciaisInvalidasException;
 import br.com.estuda.apoioestudos.usuario.service.EmailJaCadastradoException;
-import br.com.estuda.apoioestudos.conteudo.service.CatalogoNaoEncontradoException;
+import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Todos os erros da API seguem o formato {"mensagem": "..."}, inclusive 401/403 da segurança
+ * (via {@link #escrever}). IllegalArgumentException é reservada às validações de domínio,
+ * cujas mensagens são escritas para o usuário.
+ */
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
     @ExceptionHandler(EmailJaCadastradoException.class)
-    public ResponseEntity<Map<String, String>> emailJaCadastrado(
-        EmailJaCadastradoException exception
-    ) {
-        return resposta(HttpStatus.CONFLICT, exception.getMessage());
+    ResponseEntity<Map<String, String>> conflito(EmailJaCadastradoException e) {
+        return resposta(HttpStatus.CONFLICT, e.getMessage());
     }
 
     @ExceptionHandler(CredenciaisInvalidasException.class)
-    public ResponseEntity<Map<String, String>> credenciaisInvalidas(
-        CredenciaisInvalidasException exception
-    ) {
-        return resposta(HttpStatus.UNAUTHORIZED, exception.getMessage());
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> requisicaoInvalida(
-        MethodArgumentNotValidException exception
-    ) {
-        String mensagem = exception.getBindingResult()
-            .getFieldErrors()
-            .stream()
-            .findFirst()
-            .map(erro -> erro.getDefaultMessage())
-            .orElse("Os dados enviados são inválidos.");
-        return resposta(HttpStatus.BAD_REQUEST, mensagem);
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> argumentoInvalido(
-        IllegalArgumentException exception
-    ) {
-        return resposta(HttpStatus.BAD_REQUEST, exception.getMessage());
+    ResponseEntity<Map<String, String>> naoAutorizado(CredenciaisInvalidasException e) {
+        return resposta(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
     @ExceptionHandler(CatalogoNaoEncontradoException.class)
-    public ResponseEntity<Map<String, String>> catalogoNaoEncontrado(
-        CatalogoNaoEncontradoException exception
-    ) {
-        return resposta(HttpStatus.NOT_FOUND, exception.getMessage());
+    ResponseEntity<Map<String, String>> naoEncontrado(CatalogoNaoEncontradoException e) {
+        return resposta(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
-    private ResponseEntity<Map<String, String>> resposta(
-        HttpStatus status,
-        String mensagem
-    ) {
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<Map<String, String>> dadosInvalidos(MethodArgumentNotValidException e) {
+        return resposta(HttpStatus.BAD_REQUEST, e.getBindingResult().getFieldErrors().stream()
+            .findFirst()
+            .map(erro -> erro.getField() + ": " + erro.getDefaultMessage())
+            .orElse("Os dados enviados são inválidos."));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<Map<String, String>> regraDeDominio(IllegalArgumentException e) {
+        return resposta(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /** JSON malformado ou valor fora do permitido (ex.: tipoPerfil inexistente). */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<Map<String, String>> corpoInvalido(HttpMessageNotReadableException e) {
+        return resposta(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido.");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<Map<String, String>> parametroInvalido(MethodArgumentTypeMismatchException e) {
+        return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + e.getName() + ".");
+    }
+
+    private static ResponseEntity<Map<String, String>> resposta(HttpStatus status, String mensagem) {
         return ResponseEntity.status(status).body(Map.of("mensagem", mensagem));
+    }
+
+    /** Para respostas escritas fora dos controllers (filtro JWT, 401/403 do Spring Security). */
+    public static void escrever(HttpServletResponse response, int status, String mensagem)
+        throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"mensagem\":\"" + mensagem + "\"}");
     }
 }

@@ -83,8 +83,8 @@ Ele:
 2. Verifica se ele utiliza o formato `Bearer <token>`.
 3. Valida o token.
 4. Obtém o ID do usuário.
-5. Carrega o usuário no banco.
-6. Registra a autenticação no contexto do Spring Security.
+5. Carrega o usuário e o perfil no banco, em uma consulta pela chave primária. Conta inexistente ou desativada recebe `401`.
+6. Calcula as permissões pelo perfil **atual** (desativação e validação do professor valem na requisição seguinte) e registra a autenticação no contexto do Spring Security.
 
 ---
 
@@ -110,18 +110,17 @@ A chave aleatória é criada novamente a cada inicialização da aplicação. Po
 
 ### Geração do token
 
-O método `gerarToken` cria um token contendo:
+O método `gerarToken` cria um token contendo apenas:
 
-- ID do usuário.
-- E-mail.
-- Perfil.
-- Status de validação do professor, quando aplicável.
+- ID do usuário (`sub`).
 - Data de emissão.
 - Data de expiração.
 
+Perfil, status e e-mail não vão no token: são lidos do banco a cada requisição. Assim, o token não expõe dados pessoais (o conteúdo de um JWT é legível por quem o possui), e mudanças de perfil não dependem da expiração.
+
 ### Validação do token
 
-O método `validarToken` verifica a assinatura do JWT e retorna seus claims. Caso o token esteja expirado, inválido ou tenha sido alterado, a validação falha.
+O método `validarToken` verifica a assinatura do JWT e retorna o ID do usuário. Caso o token esteja expirado, inválido ou tenha sido alterado, a validação falha.
 
 A validade padrão é de uma hora e pode ser alterada por:
 
@@ -316,12 +315,12 @@ O tratamento global está em:
 
 `src/main/java/br/com/estuda/apoioestudos/common/ApiExceptionHandler.java`
 
-Essa classe converte exceções em respostas HTTP padronizadas.
+Essa classe converte exceções em respostas HTTP padronizadas, sempre no formato `{"mensagem": "..."}`. As respostas 401/403 geradas pelo Spring Security e pelo filtro JWT usam o mesmo formato, pelo método `ApiExceptionHandler.escrever`. Erros de validação informam o campo (ex.: `email: deve ser um endereço de e-mail bem formado`). `IllegalArgumentException` é reservada às validações de domínio, cujas mensagens são escritas para o usuário.
 
 Exemplos:
 
 ```text
-400 Bad Request       → dados inválidos
+400 Bad Request       → dados inválidos, JSON malformado ou parâmetro de tipo errado
 401 Unauthorized      → credenciais ou token inválido
 403 Forbidden         → usuário sem permissão
 404 Not Found         → recurso inexistente

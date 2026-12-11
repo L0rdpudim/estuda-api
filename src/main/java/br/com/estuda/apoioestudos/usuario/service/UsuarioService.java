@@ -21,6 +21,8 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    /** Hash com o mesmo custo dos reais, comparado quando o e-mail não existe. */
+    private final String hashFicticio;
 
     public UsuarioService(
         UsuarioRepository usuarioRepository,
@@ -30,6 +32,7 @@ public class UsuarioService {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.hashFicticio = passwordEncoder.encode("hash-ficticio-para-tempo-constante");
     }
 
     @Transactional
@@ -59,13 +62,15 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public AutenticacaoResponse autenticar(LoginRequest request) {
         validarTamanhoSenha(request.senha());
-        Usuario usuario = usuarioRepository
-            .buscarPorEmail(normalizarEmail(request.email()))
-            .filter(Usuario::isAtivo)
-            .filter(conta -> passwordEncoder.matches(request.senha(), conta.getSenhaHash()))
+        var conta = usuarioRepository.buscarPorEmail(normalizarEmail(request.email()));
+        // O BCrypt roda sempre, até para e-mail inexistente ou conta inativa: o tempo de
+        // resposta igual impede descobrir quais e-mails estão cadastrados (CT-011).
+        boolean senhaConfere = passwordEncoder.matches(
+            request.senha(), conta.map(Usuario::getSenhaHash).orElse(hashFicticio));
+        return conta
+            .filter(usuario -> senhaConfere && usuario.isAtivo())
+            .map(this::criarResposta)
             .orElseThrow(CredenciaisInvalidasException::new);
-
-        return criarResposta(usuario);
     }
 
     private AutenticacaoResponse criarResposta(Usuario usuario) {

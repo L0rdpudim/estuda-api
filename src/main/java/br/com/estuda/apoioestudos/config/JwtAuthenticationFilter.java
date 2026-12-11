@@ -8,31 +8,38 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import br.com.estuda.apoioestudos.common.ApiExceptionHandler;
 import br.com.estuda.apoioestudos.usuario.entity.StatusValidacaoProfessor;
 import br.com.estuda.apoioestudos.usuario.entity.TipoPerfil;
+import br.com.estuda.apoioestudos.usuario.entity.Usuario;
+import br.com.estuda.apoioestudos.usuario.repository.UsuarioRepository;
 import br.com.estuda.apoioestudos.usuario.service.JwtService;
 import br.com.estuda.apoioestudos.usuario.service.UsuarioAutenticado;
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Autentica o Bearer token e carrega o usuário do banco (uma consulta pela chave primária,
+ * com o perfil). Conta desativada ou inexistente é recusada, e mudanças de perfil ou de
+ * validação do professor valem na requisição seguinte, sem esperar o token expirar.
+ */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final List<SimpleGrantedAuthority> PERMISSOES_ESTUDANTE =
         List.of(new SimpleGrantedAuthority("ROLE_ESTUDANTE"));
-    private static final List<SimpleGrantedAuthority> PERMISSOES_PROFESSOR =
-        List.of(
-            new SimpleGrantedAuthority("ROLE_ESTUDANTE"),
-            new SimpleGrantedAuthority("ROLE_PROFESSOR")
-        );
+    private static final List<SimpleGrantedAuthority> PERMISSOES_PROFESSOR = List.of(
+        new SimpleGrantedAuthority("ROLE_ESTUDANTE"),
+        new SimpleGrantedAuthority("ROLE_PROFESSOR"));
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarioRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, UsuarioRepository usuarioRepository) {
         this.jwtService = jwtService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -47,37 +54,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
+        Usuario usuario;
         try {
-            Claims claims = jwtService.validarToken(header.substring(7));
-            TipoPerfil perfil = TipoPerfil.valueOf(claims.get("perfil", String.class));
-            String statusClaim = claims.get("statusProfessor", String.class);
-            StatusValidacaoProfessor status = statusClaim == null
-                ? null
-                : StatusValidacaoProfessor.valueOf(statusClaim);
-            UsuarioAutenticado principal = new UsuarioAutenticado(
-                Long.valueOf(claims.getSubject()),
-                claims.get("email", String.class),
-                perfil,
-                status
-            );
-
-            List<SimpleGrantedAuthority> permissoes =
-                perfil == TipoPerfil.PROFESSOR
-                    && status == StatusValidacaoProfessor.VALIDADO
-                    ? PERMISSOES_PROFESSOR
-                    : PERMISSOES_ESTUDANTE;
-
-            var authentication = new UsernamePasswordAuthenticationToken(
-                principal,
-                null,
-                permissoes
-            );
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+            Long id = jwtService.validarToken(header.substring(7));
+            usuario = usuarioRepository.findComPerfilById(id)
+                .filter(Usuario::isAtivo)
+                .orElse(null);
         } catch (JwtException | IllegalArgumentException exception) {
+            usuario = null;
+        }
+        if (usuario == null) {
             SecurityContextHolder.clearContext();
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token inválido ou expirado.");
+            ApiExceptionHandler.escrever(response, HttpServletResponse.SC_UNAUTHORIZED,
+                "Token inválido ou expirado.");
             return;
         }
+
+        var perfil = usuario.getPerfil();
+        var principal = new UsuarioAutenticado(
+            usuario.getId(), usuario.getEmail(), perfil.getTipo(), perfil.getStatusValidacaoProfessor());
+        var permissoes = perfil.getTipo() == TipoPerfil.PROFESSOR
+            && perfil.getStatusValidacaoProfessor() == StatusValidacaoProfessor.VALIDADO
+            ? PERMISSOES_PROFESSOR
+            : PERMISSOES_ESTUDANTE;
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(principal, null, permissoes));
 
         filterChain.doFilter(request, response);
     }
