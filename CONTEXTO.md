@@ -324,6 +324,7 @@ Exemplos:
 401 Unauthorized      → credenciais ou token inválido
 403 Forbidden         → usuário sem permissão
 404 Not Found         → recurso inexistente
+405 Method Not Allowed → método HTTP não suportado na rota
 409 Conflict          → e-mail já cadastrado
 ```
 
@@ -339,9 +340,9 @@ Ela é usada quando uma etapa, ano, disciplina ou aula não existe.
 
 O endpoint de status é dividido em:
 
-- `controllers/StatusController.java`
-- `services/StatusService.java`
-- `dtos/StatusResponse.java`
+- `status/controller/StatusController.java`
+- `status/service/StatusService.java`
+- `status/dto/StatusResponse.java`
 
 O endpoint:
 

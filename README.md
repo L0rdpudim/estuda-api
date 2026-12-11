@@ -149,7 +149,7 @@ Resposta esperada:
 ```json
 {
   "status": "online",
-  "message": "API funcionando corretamente"
+  "mensagem": "API funcionando corretamente"
 }
 ```
 
@@ -262,7 +262,7 @@ O teste `DatabaseConnectionTest` verifica se a conexão está ativa e confirma q
 
 ## Como o backend está organizado
 
-O backend está sendo organizado em módulos e camadas. O endpoint de status está dividido entre os pacotes `controllers`, `services` e `dtos`. O módulo `usuario` contém cadastro/autenticação, entidades, repositório, services e DTOs. O módulo `conteudo` contém entidades, repositórios, DTOs, service transacional e controller para o catálogo educacional: etapa de ensino → ano escolar → disciplina → aula → materiais didáticos.
+O backend está sendo organizado em módulos e camadas. Cada módulo (`status`, `usuario`, `conteudo`) tem seus próprios pacotes `controller`, `dto`, `service` e, quando acessa dados, `repository` e `entity`. Classes transversais ficam em `config` (segurança) e `common` (tratamento global de erros). O módulo `usuario` contém cadastro/autenticação, entidades, repositório, services e DTOs. O módulo `conteudo` contém entidades, repositórios, DTOs, service transacional e controller para o catálogo educacional: etapa de ensino → ano escolar → disciplina → aula → materiais didáticos.
 
 O fluxo previsto para operações que acessam dados é: **requisição HTTP → Controller → Service → Repository → banco de dados**. A organização detalhada dos pacotes, as responsabilidades e as convenções de desenvolvimento estão descritas em [`ArqCamadas.md`](ArqCamadas.md).
 

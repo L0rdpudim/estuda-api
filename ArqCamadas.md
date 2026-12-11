@@ -10,7 +10,7 @@ Essa organização evita complexidade desnecessária neste estágio e permite am
 
 A raiz dos pacotes Java é `br.com.estuda.apoioestudos`. A classe `ApoioEstudosApiApplication` fica diretamente nessa raiz para permitir que o Spring Boot encontre os componentes dos subpacotes.
 
-Estrutura implementada:
+Estrutura implementada (por módulo de negócio; cada módulo tem as camadas `controller`, `dto`, `service`, `repository` e `entity` de que precisa):
 
 ```text
 src/main/java/br/com/estuda/apoioestudos/
@@ -20,13 +20,16 @@ src/main/java/br/com/estuda/apoioestudos/
 ├── config/
 │   ├── JwtAuthenticationFilter.java
 │   └── SecurityConfig.java
-├── controllers/
-│   └── StatusController.java
-├── dtos/
-│   └── StatusResponse.java
-├── services/
-│   └── StatusService.java
 ├── conteudo/
+│   ├── controller/
+│   │   └── CatalogoEducacionalController.java
+│   ├── dto/
+│   │   ├── AnoEscolarResponse.java
+│   │   ├── AulaConteudoResponse.java
+│   │   ├── AulaResponse.java
+│   │   ├── DisciplinaResponse.java
+│   │   ├── EtapaEnsinoResponse.java
+│   │   └── MaterialDidaticoResponse.java
 │   ├── entity/
 │   │   ├── AnoEscolar.java
 │   │   ├── Aula.java
@@ -34,9 +37,23 @@ src/main/java/br/com/estuda/apoioestudos/
 │   │   ├── EntidadeCatalogo.java
 │   │   ├── EtapaEnsino.java
 │   │   ├── MaterialDidatico.java
+│   │   ├── SituacaoPublicacao.java
 │   │   └── TipoMaterialDidatico.java
-│   └── repository/
-│       └── EtapaEnsinoRepository.java
+│   ├── repository/
+│   │   ├── AnoEscolarRepository.java
+│   │   ├── AulaRepository.java
+│   │   ├── DisciplinaRepository.java
+│   │   └── EtapaEnsinoRepository.java
+│   └── service/
+│       ├── CatalogoEducacionalService.java
+│       └── CatalogoNaoEncontradoException.java
+├── status/
+│   ├── controller/
+│   │   └── StatusController.java
+│   ├── dto/
+│   │   └── StatusResponse.java
+│   └── service/
+│       └── StatusService.java
 └── usuario/
     ├── controller/
     │   └── UsuarioController.java
