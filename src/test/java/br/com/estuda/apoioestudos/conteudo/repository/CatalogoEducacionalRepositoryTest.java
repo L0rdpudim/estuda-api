@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
 import br.com.estuda.apoioestudos.conteudo.entity.EtapaEnsino;
+import br.com.estuda.apoioestudos.conteudo.entity.SituacaoPublicacao;
 import br.com.estuda.apoioestudos.conteudo.entity.TipoMaterialDidatico;
 
 @SpringBootTest
@@ -57,6 +58,8 @@ class CatalogoEducacionalRepositoryTest {
         assertThat(anoCarregado.getNome()).isEqualTo("1º ano");
         assertThat(disciplinaCarregada.getNome()).isEqualTo("Matemática");
         assertThat(aulaCarregada.getTitulo()).isEqualTo("Funções");
+        assertThat(aulaCarregada.getSituacao()).isEqualTo(SituacaoPublicacao.RASCUNHO);
+        assertThat(aulaCarregada.getPublicadaEm()).isNull();
         assertThat(aulaCarregada.getMateriais())
             .extracting("tipo")
             .containsExactly(
