@@ -62,7 +62,7 @@ Essa classe configura:
 - Autenticação por Bearer Token.
 - Desativação de login por formulário e HTTP Basic.
 - Proteção das rotas por perfil.
-- Permissão pública para status, cadastro e login.
+- Permissão pública para status, cadastro, login e leitura do catálogo.
 - Restrição das rotas de professores e estudantes.
 
 As principais regras são:
@@ -71,6 +71,7 @@ As principais regras são:
 /api/v1/status              → público
 /api/v1/auth/cadastro       → público
 /api/v1/auth/login          → público
+GET /api/v1/catalogo/**     → público (somente aulas publicadas)
 /api/v1/professores/**      → requer PROFESSOR
 /api/v1/estudantes/**       → requer ESTUDANTE
 ```
@@ -242,6 +243,7 @@ Os arquivos principais são:
 - `conteudo/entity/Aula.java`
 - `conteudo/entity/MaterialDidatico.java`
 - `conteudo/entity/TipoMaterialDidatico.java`
+- `conteudo/entity/SituacaoPublicacao.java`
 
 `EntidadeCatalogo` centraliza o ID das entidades do catálogo.
 
@@ -294,14 +296,14 @@ Arquivo:
 Disponibiliza os endpoints:
 
 ```text
-GET /api/v1/estudantes/catalogo/etapas
-GET /api/v1/estudantes/catalogo/etapas/{etapaId}/anos
-GET /api/v1/estudantes/catalogo/anos/{anoId}/disciplinas
-GET /api/v1/estudantes/catalogo/disciplinas/{disciplinaId}/aulas
-GET /api/v1/estudantes/catalogo/aulas/{aulaId}
+GET /api/v1/catalogo/etapas
+GET /api/v1/catalogo/etapas/{etapaId}/anos
+GET /api/v1/catalogo/anos/{anoId}/disciplinas
+GET /api/v1/catalogo/disciplinas/{disciplinaId}/aulas
+GET /api/v1/catalogo/aulas/{aulaId}
 ```
 
-Essas rotas exigem autenticação de estudante.
+Essas rotas são públicas (RN-037) e aceitam apenas `GET`. Somente aulas com `situacao = PUBLICADO` são listadas; a consulta de uma aula em rascunho retorna `404`, sem revelar sua existência.
 
 Os DTOs estão em:
 
@@ -366,6 +368,7 @@ Principais arquivos:
 - `V1__configuracao_inicial.sql`
 - `V2__usuarios.sql`
 - `V3__catalogo_educacional.sql`
+- `V4__situacao_publicacao_aula.sql` (estado de publicação das aulas)
 
 A migration `V3` cria as tabelas:
 
@@ -412,7 +415,7 @@ Ele valida:
 
 - Navegação pela hierarquia educacional.
 - Consulta dos materiais de uma aula.
-- Autenticação obrigatória.
+- Acesso sem login e ocultação de rascunhos.
 - Respostas `404` para IDs inexistentes.
 
 A execução da suíte é feita com:

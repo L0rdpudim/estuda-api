@@ -1,11 +1,14 @@
 package br.com.estuda.apoioestudos.conteudo.entity;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -30,6 +33,13 @@ public class Aula extends EntidadeCatalogo {
     @Column(name = "ordem", nullable = false)
     private int ordem;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "situacao", nullable = false, length = 20)
+    private SituacaoPublicacao situacao = SituacaoPublicacao.RASCUNHO;
+
+    @Column(name = "publicada_em")
+    private Instant publicadaEm;
+
     @OneToMany(
         mappedBy = "aula",
         cascade = CascadeType.ALL,
@@ -49,6 +59,14 @@ public class Aula extends EntidadeCatalogo {
 
     void associarDisciplina(Disciplina disciplina) {
         this.disciplina = disciplina;
+    }
+
+    /** Idempotente: republicar não altera a data da primeira publicação. */
+    public void publicar() {
+        if (situacao != SituacaoPublicacao.PUBLICADO) {
+            situacao = SituacaoPublicacao.PUBLICADO;
+            publicadaEm = Instant.now();
+        }
     }
 
     public MaterialDidatico adicionarMaterialTexto(String titulo, String conteudo, int ordem) {
@@ -94,6 +112,14 @@ public class Aula extends EntidadeCatalogo {
 
     public int getOrdem() {
         return ordem;
+    }
+
+    public SituacaoPublicacao getSituacao() {
+        return situacao;
+    }
+
+    public Instant getPublicadaEm() {
+        return publicadaEm;
     }
 
     public List<MaterialDidatico> getMateriais() {

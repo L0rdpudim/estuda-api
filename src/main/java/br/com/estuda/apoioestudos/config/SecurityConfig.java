@@ -2,6 +2,7 @@ package br.com.estuda.apoioestudos.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -37,6 +38,8 @@ public class SecurityConfig {
                     "/api/v1/auth/cadastro",
                     "/api/v1/auth/login"
                 ).permitAll()
+                // Catálogo público: visitantes leem conteúdos publicados sem login (RN-037).
+                .requestMatchers(HttpMethod.GET, "/api/v1/catalogo/**").permitAll()
                 .requestMatchers("/api/v1/professores/**").hasRole("PROFESSOR")
                 .requestMatchers("/api/v1/estudantes/**").hasRole("ESTUDANTE")
                 .anyRequest().authenticated())

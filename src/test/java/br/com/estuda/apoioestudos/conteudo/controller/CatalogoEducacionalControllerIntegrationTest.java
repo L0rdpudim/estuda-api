@@ -1,5 +1,6 @@
 package br.com.estuda.apoioestudos.conteudo.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +17,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import br.com.estuda.apoioestudos.conteudo.entity.EtapaEnsino;
 import br.com.estuda.apoioestudos.conteudo.repository.EtapaEnsinoRepository;
 
@@ -25,106 +28,95 @@ import br.com.estuda.apoioestudos.conteudo.repository.EtapaEnsinoRepository;
 @Transactional
 class CatalogoEducacionalControllerIntegrationTest {
 
+    private static final String BASE = "/api/v1/catalogo";
+
     @Autowired
-    private MockMvc mockMvc;
+    private MockMvc mvc;
 
     @Autowired
     private EtapaEnsinoRepository etapaEnsinoRepository;
 
-    private Long etapaId;
-    private Long anoId;
-    private Long disciplinaId;
-    private Long aulaId;
-    private String token;
+    private Long etapaId, anoId, disciplinaId, disciplinaSoRascunhoId, aulaId, rascunhoId;
 
     @BeforeEach
-    void prepararCatalogoEAutenticacao() throws Exception {
-        EtapaEnsino etapa = new EtapaEnsino("Ensino Fundamental", 1);
+    void prepararCatalogo() {
+        var etapa = new EtapaEnsino("Ensino Fundamental", 1);
         var ano = etapa.adicionarAnoEscolar("6º ano", 1);
-        var disciplina = ano.adicionarDisciplina("Ciências", 1);
-        var aula = disciplina.adicionarAula("Sistema Solar", "Planetas e movimentos.", 1);
-        aula.adicionarMaterialTexto("Resumo", "A Terra orbita o Sol.", 1);
-        aula.adicionarMaterialVideo("Vídeo", "https://example.com/sistema-solar", 2);
+        var ciencias = ano.adicionarDisciplina("Ciências", 1);
+        var geografia = ano.adicionarDisciplina("Geografia", 2);
 
-        EtapaEnsino salva = etapaEnsinoRepository.saveAndFlush(etapa);
-        etapaId = salva.getId();
-        anoId = salva.getAnosEscolares().get(0).getId();
-        disciplinaId = salva.getAnosEscolares().get(0).getDisciplinas().get(0).getId();
-        aulaId = salva.getAnosEscolares().get(0).getDisciplinas().get(0).getAulas().get(0).getId();
+        var publicada = ciencias.adicionarAula("Sistema Solar", "Planetas e movimentos.", 1);
+        publicada.adicionarMaterialTexto("Resumo", "A Terra orbita o Sol.", 1);
+        publicada.adicionarMaterialVideo("Vídeo", "https://example.com/sistema-solar", 2);
+        publicada.publicar();
+        var rascunho = ciencias.adicionarAula("Eclipses", null, 2);
+        geografia.adicionarAula("Relevo", null, 1);
 
-        String resposta = mockMvc.perform(post("/api/v1/auth/cadastro")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {
-                      "nome": "Estudante do catálogo",
-                      "email": "catalogo-%s@example.com",
-                      "senha": "senha-segura-123",
-                      "tipoPerfil": "ESTUDANTE"
-                    }
-                    """.formatted(System.nanoTime())))
-            .andExpect(status().isCreated())
-            .andReturn().getResponse().getContentAsString();
-        token = new com.fasterxml.jackson.databind.ObjectMapper()
-            .readTree(resposta).get("token").asText();
+        etapaEnsinoRepository.saveAndFlush(etapa);
+        etapaId = etapa.getId();
+        anoId = ano.getId();
+        disciplinaId = ciencias.getId();
+        disciplinaSoRascunhoId = geografia.getId();
+        aulaId = publicada.getId();
+        rascunhoId = rascunho.getId();
     }
 
     @Test
-    @DisplayName("Navega pela hierarquia e consulta os materiais da aula")
-    void navegaPeloCatalogo() throws Exception {
-        String autorizacao = "Bearer " + token;
-
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/etapas").header("Authorization", autorizacao))
+    @DisplayName("Visitante navega pela hierarquia e lê a aula publicada sem login")
+    void visitanteNavegaSemLogin() throws Exception {
+        mvc.perform(get(BASE + "/etapas"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(etapaId))
-            .andExpect(jsonPath("$[0].nome").value("Ensino Fundamental"));
-
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/etapas/{id}/anos", etapaId)
-                .header("Authorization", autorizacao))
-            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == %d)].nome".formatted(etapaId))
+                .value("Ensino Fundamental"));
+        mvc.perform(get(BASE + "/etapas/{id}/anos", etapaId))
             .andExpect(jsonPath("$[0].id").value(anoId));
-
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/anos/{id}/disciplinas", anoId)
-                .header("Authorization", autorizacao))
-            .andExpect(status().isOk())
+        mvc.perform(get(BASE + "/anos/{id}/disciplinas", anoId))
+            .andExpect(jsonPath("$.length()").value(2))
             .andExpect(jsonPath("$[0].id").value(disciplinaId));
-
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/disciplinas/{id}/aulas", disciplinaId)
-                .header("Authorization", autorizacao))
+        mvc.perform(get(BASE + "/aulas/{id}", aulaId))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(aulaId))
-            .andExpect(jsonPath("$[0].titulo").value("Sistema Solar"));
+            .andExpect(jsonPath("$.materiais[*].tipo").value(contains("TEXTO", "VIDEO")));
+    }
 
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/aulas/{id}", aulaId)
-                .header("Authorization", autorizacao))
+    @Test
+    @DisplayName("Rascunhos não são listados e respondem 404 na consulta direta")
+    void rascunhosNuncaSaoPublicos() throws Exception {
+        mvc.perform(get(BASE + "/disciplinas/{id}/aulas", disciplinaId))
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(aulaId));
+        mvc.perform(get(BASE + "/disciplinas/{id}/aulas", disciplinaSoRascunhoId))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.materiais").isArray())
-            .andExpect(jsonPath("$.materiais.length()").value(2))
-            .andExpect(jsonPath("$.materiais[0].tipo").value("TEXTO"));
+            .andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(BASE + "/aulas/{id}", rascunhoId))
+            .andExpect(status().isNotFound());
     }
 
     @Test
     @DisplayName("Retorna 404 para recursos do catálogo inexistentes")
     void retornaNotFoundParaIdsInexistentes() throws Exception {
-        String autorizacao = "Bearer " + token;
-
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/etapas/999999/anos")
-                .header("Authorization", autorizacao))
-            .andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/anos/999999/disciplinas")
-                .header("Authorization", autorizacao))
-            .andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/disciplinas/999999/aulas")
-                .header("Authorization", autorizacao))
-            .andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/aulas/999999")
-                .header("Authorization", autorizacao))
-            .andExpect(status().isNotFound());
+        for (String rota : new String[] {
+            "/etapas/999999/anos", "/anos/999999/disciplinas",
+            "/disciplinas/999999/aulas", "/aulas/999999"}) {
+            mvc.perform(get(BASE + rota)).andExpect(status().isNotFound());
+        }
     }
 
     @Test
-    @DisplayName("Exige autenticação para consultar o catálogo")
-    void exigeAutenticacao() throws Exception {
-        mockMvc.perform(get("/api/v1/estudantes/catalogo/etapas"))
+    @DisplayName("Usuário autenticado também lê o catálogo; escrita não é pública")
+    void autenticadoLeEEscritaExigeLogin() throws Exception {
+        String resposta = mvc.perform(post("/api/v1/auth/cadastro")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"nome": "Estudante", "email": "catalogo-%s@example.com",
+                     "senha": "senha-segura-123", "tipoPerfil": "ESTUDANTE"}
+                    """.formatted(System.nanoTime())))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        String token = new ObjectMapper().readTree(resposta).get("token").asText();
+
+        mvc.perform(get(BASE + "/aulas/{id}", aulaId).header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk());
+        mvc.perform(post(BASE + "/etapas").contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isUnauthorized());
     }
 }

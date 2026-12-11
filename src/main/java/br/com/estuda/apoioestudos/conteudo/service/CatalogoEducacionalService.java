@@ -1,7 +1,10 @@
 package br.com.estuda.apoioestudos.conteudo.service;
 
+import static br.com.estuda.apoioestudos.conteudo.entity.SituacaoPublicacao.PUBLICADO;
+
 import java.util.List;
 
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,9 +14,6 @@ import br.com.estuda.apoioestudos.conteudo.dto.AulaResponse;
 import br.com.estuda.apoioestudos.conteudo.dto.DisciplinaResponse;
 import br.com.estuda.apoioestudos.conteudo.dto.EtapaEnsinoResponse;
 import br.com.estuda.apoioestudos.conteudo.dto.MaterialDidaticoResponse;
-import br.com.estuda.apoioestudos.conteudo.entity.Aula;
-import br.com.estuda.apoioestudos.conteudo.entity.EtapaEnsino;
-import br.com.estuda.apoioestudos.conteudo.entity.MaterialDidatico;
 import br.com.estuda.apoioestudos.conteudo.repository.AnoEscolarRepository;
 import br.com.estuda.apoioestudos.conteudo.repository.AulaRepository;
 import br.com.estuda.apoioestudos.conteudo.repository.DisciplinaRepository;
@@ -23,87 +23,73 @@ import br.com.estuda.apoioestudos.conteudo.repository.EtapaEnsinoRepository;
 @Transactional(readOnly = true)
 public class CatalogoEducacionalService {
 
-    private final EtapaEnsinoRepository etapaEnsinoRepository;
-    private final AnoEscolarRepository anoEscolarRepository;
-    private final DisciplinaRepository disciplinaRepository;
-    private final AulaRepository aulaRepository;
+    private final EtapaEnsinoRepository etapas;
+    private final AnoEscolarRepository anos;
+    private final DisciplinaRepository disciplinas;
+    private final AulaRepository aulas;
 
     public CatalogoEducacionalService(
-        EtapaEnsinoRepository etapaEnsinoRepository,
-        AnoEscolarRepository anoEscolarRepository,
-        DisciplinaRepository disciplinaRepository,
-        AulaRepository aulaRepository
+        EtapaEnsinoRepository etapas,
+        AnoEscolarRepository anos,
+        DisciplinaRepository disciplinas,
+        AulaRepository aulas
     ) {
-        this.etapaEnsinoRepository = etapaEnsinoRepository;
-        this.anoEscolarRepository = anoEscolarRepository;
-        this.disciplinaRepository = disciplinaRepository;
-        this.aulaRepository = aulaRepository;
+        this.etapas = etapas;
+        this.anos = anos;
+        this.disciplinas = disciplinas;
+        this.aulas = aulas;
     }
 
     public List<EtapaEnsinoResponse> listarEtapas() {
-        return etapaEnsinoRepository.findAll().stream()
-            .sorted(java.util.Comparator.comparingInt(EtapaEnsino::getOrdem))
-            .map(etapa -> new EtapaEnsinoResponse(etapa.getId(), etapa.getNome(), etapa.getOrdem()))
+        return etapas.findAllByOrderByOrdemAsc().stream()
+            .map(e -> new EtapaEnsinoResponse(e.getId(), e.getNome(), e.getOrdem()))
             .toList();
     }
 
     public List<AnoEscolarResponse> listarAnos(Long etapaId) {
-        garantirEtapaExiste(etapaId);
-        return anoEscolarRepository.findByEtapaEnsinoIdOrderByOrdemAsc(etapaId).stream()
-            .map(ano -> new AnoEscolarResponse(ano.getId(), ano.getNome(), ano.getOrdem(), etapaId))
-            .toList();
+        return exigirPai(anos.findByEtapaEnsinoIdOrderByOrdemAsc(etapaId).stream()
+            .map(a -> new AnoEscolarResponse(a.getId(), a.getNome(), a.getOrdem(), etapaId))
+            .toList(), etapas, etapaId, "Etapa de ensino não encontrada.");
     }
 
     public List<DisciplinaResponse> listarDisciplinas(Long anoId) {
-        garantirAnoExiste(anoId);
-        return disciplinaRepository.findByAnoEscolarIdOrderByOrdemAsc(anoId).stream()
-            .map(disciplina -> new DisciplinaResponse(
-                disciplina.getId(), disciplina.getNome(), disciplina.getDescricao(),
-                disciplina.getOrdem(), anoId))
-            .toList();
+        return exigirPai(disciplinas.findByAnoEscolarIdOrderByOrdemAsc(anoId).stream()
+            .map(d -> new DisciplinaResponse(
+                d.getId(), d.getNome(), d.getDescricao(), d.getOrdem(), anoId))
+            .toList(), anos, anoId, "Ano escolar não encontrado.");
     }
 
     public List<AulaResponse> listarAulas(Long disciplinaId) {
-        garantirDisciplinaExiste(disciplinaId);
-        return aulaRepository.findByDisciplinaIdOrderByOrdemAsc(disciplinaId).stream()
-            .map(aula -> new AulaResponse(
-                aula.getId(), aula.getTitulo(), aula.getDescricao(), aula.getOrdem(), disciplinaId))
-            .toList();
+        return exigirPai(aulas.findByDisciplinaIdAndSituacaoOrderByOrdemAsc(disciplinaId, PUBLICADO)
+            .stream()
+            .map(a -> new AulaResponse(
+                a.getId(), a.getTitulo(), a.getDescricao(), a.getOrdem(), disciplinaId))
+            .toList(), disciplinas, disciplinaId, "Disciplina não encontrada.");
     }
 
+    /** Rascunhos respondem 404, sem revelar que a aula existe (RN-037). */
     public AulaConteudoResponse consultarAula(Long aulaId) {
-        Aula aula = aulaRepository.findById(aulaId)
+        var aula = aulas.findWithMateriaisByIdAndSituacao(aulaId, PUBLICADO)
             .orElseThrow(() -> new CatalogoNaoEncontradoException("Aula não encontrada."));
-
-        List<MaterialDidaticoResponse> materiais = aula.getMateriais().stream()
-            .map(this::paraMaterial)
-            .toList();
         return new AulaConteudoResponse(
             aula.getId(), aula.getTitulo(), aula.getDescricao(), aula.getOrdem(),
-            aula.getDisciplina().getId(), materiais);
+            aula.getDisciplina().getId(),
+            aula.getMateriais().stream()
+                .map(m -> new MaterialDidaticoResponse(
+                    m.getId(), m.getTipo(), m.getTitulo(), m.getConteudo(), m.getUrl(), m.getOrdem()))
+                .toList());
     }
 
-    private void garantirEtapaExiste(Long id) {
-        if (!etapaEnsinoRepository.existsById(id)) {
-            throw new CatalogoNaoEncontradoException("Etapa de ensino não encontrada.");
+    /**
+     * Lista vazia é ambígua: o pai pode não existir (404) ou não ter filhos (200).
+     * A verificação extra só acontece nesse caso, poupando uma consulta no caminho comum.
+     */
+    private static <T> List<T> exigirPai(
+        List<T> filhos, JpaRepository<?, Long> pais, Long paiId, String mensagem
+    ) {
+        if (filhos.isEmpty() && !pais.existsById(paiId)) {
+            throw new CatalogoNaoEncontradoException(mensagem);
         }
-    }
-
-    private void garantirAnoExiste(Long id) {
-        if (!anoEscolarRepository.existsById(id)) {
-            throw new CatalogoNaoEncontradoException("Ano escolar não encontrado.");
-        }
-    }
-
-    private void garantirDisciplinaExiste(Long id) {
-        if (!disciplinaRepository.existsById(id)) {
-            throw new CatalogoNaoEncontradoException("Disciplina não encontrada.");
-        }
-    }
-
-    private MaterialDidaticoResponse paraMaterial(MaterialDidatico material) {
-        return new MaterialDidaticoResponse(
-            material.getId(), material.getTipo(), material.getTitulo(), material.getConteudo(),
-            material.getUrl(), material.getOrdem());
+        return filhos;
     }
 }

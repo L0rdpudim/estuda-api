@@ -194,26 +194,27 @@ GET /api/v1/auth/me
 Authorization: Bearer <token>
 ```
 
-`/api/v1/auth/me` retorna a identidade e as permissões efetivas do usuário autenticado. O endpoint `/api/v1/status`, cadastro e login são públicos; as demais rotas exigem autenticação. Rotas sob `/api/v1/professores/**` exigem perfil de professor validado; rotas sob `/api/v1/estudantes/**` exigem permissão de estudante. Para autorização por método, utilize também `@PreAuthorize("hasRole('PROFESSOR')")` ou `@PreAuthorize("hasRole('ESTUDANTE')")`. Senhas são armazenadas com BCrypt e nunca retornadas pela API. E-mails duplicados retornam `409 Conflict`, credenciais incorretas `401 Unauthorized` e dados inválidos `400 Bad Request`.
+`/api/v1/auth/me` retorna a identidade e as permissões efetivas do usuário autenticado. O endpoint `/api/v1/status`, cadastro, login e as consultas `GET` do catálogo (`/api/v1/catalogo/**`) são públicos; as demais rotas exigem autenticação. Rotas sob `/api/v1/professores/**` exigem perfil de professor validado; rotas sob `/api/v1/estudantes/**` exigem permissão de estudante. Para autorização por método, utilize também `@PreAuthorize("hasRole('PROFESSOR')")` ou `@PreAuthorize("hasRole('ESTUDANTE')")`. Senhas são armazenadas com BCrypt e nunca retornadas pela API. E-mails duplicados retornam `409 Conflict`, credenciais incorretas `401 Unauthorized` e dados inválidos `400 Bad Request`.
 
 ## Catálogo educacional
 
-O catálogo é protegido e exige um token Bearer com permissão de estudante. A navegação segue a hierarquia `etapa → ano escolar → disciplina → aula`. As respostas são DTOs e as listas são ordenadas pelo campo `ordem`.
+O catálogo é público (RN-037): visitantes e usuários autenticados consultam sem token. Somente aulas **publicadas** aparecem; aulas em **rascunho** não são listadas e a consulta direta retorna `404` (RN-006, RN-037). A navegação segue a hierarquia `etapa → ano escolar → disciplina → aula`. As respostas são DTOs e as listas são ordenadas pelo campo `ordem`.
 
 | Método | Endpoint | Finalidade |
 |---|---|---|
-| `GET` | `/api/v1/estudantes/catalogo/etapas` | Lista as etapas de ensino |
-| `GET` | `/api/v1/estudantes/catalogo/etapas/{etapaId}/anos` | Lista os anos de uma etapa |
-| `GET` | `/api/v1/estudantes/catalogo/anos/{anoId}/disciplinas` | Lista as disciplinas de um ano |
-| `GET` | `/api/v1/estudantes/catalogo/disciplinas/{disciplinaId}/aulas` | Lista as aulas de uma disciplina |
-| `GET` | `/api/v1/estudantes/catalogo/aulas/{aulaId}` | Consulta uma aula e seus materiais |
+| `GET` | `/api/v1/catalogo/etapas` | Lista as etapas de ensino |
+| `GET` | `/api/v1/catalogo/etapas/{etapaId}/anos` | Lista os anos de uma etapa |
+| `GET` | `/api/v1/catalogo/anos/{anoId}/disciplinas` | Lista as disciplinas de um ano |
+| `GET` | `/api/v1/catalogo/disciplinas/{disciplinaId}/aulas` | Lista as aulas de uma disciplina |
+| `GET` | `/api/v1/catalogo/aulas/{aulaId}` | Consulta uma aula e seus materiais |
 
-Exemplo de requisição autenticada:
+Exemplo de requisição (sem autenticação):
 
 ```http
-GET /api/v1/estudantes/catalogo/etapas
-Authorization: Bearer <token>
+GET /api/v1/catalogo/etapas
 ```
+
+O estado de publicação fica na aula (`situacao`: `RASCUNHO` ou `PUBLICADO`, com `publicada_em`), criado pela migration `V4__situacao_publicacao_aula.sql`. Aulas novas nascem como rascunho; as aulas existentes antes da V4 foram marcadas como publicadas. Etapas, anos e disciplinas são a estrutura do catálogo e permanecem visíveis.
 
 O detalhe de uma aula retorna os materiais didáticos com `tipo`, `titulo`, `conteudo`, `url` e `ordem`. IDs inexistentes retornam `404 Not Found`; uma relação existente sem itens retorna `200 OK` com uma lista vazia.
 
@@ -225,7 +226,7 @@ Para iniciar novamente, execute o comando `spring-boot:run` indicado acima.
 
 ## Testes e build
 
-Os testes automatizados utilizam PostgreSQL com o perfil `test`. Antes de executá-los, mantenha o serviço PostgreSQL ligado, o banco `estuda` criado e `DB_PASSWORD` configurada no terminal.
+Os testes automatizados utilizam PostgreSQL com o perfil `test`, em um banco **separado**, `estuda_test`, para nunca alterar os dados do banco de desenvolvimento. Antes de executá-los, mantenha o serviço PostgreSQL ligado, crie o banco (`CREATE DATABASE estuda_test;`) e configure `DB_PASSWORD`. Para outro servidor ou banco de testes, use `TEST_DB_URL`, `TEST_DB_USERNAME` e `TEST_DB_PASSWORD`; a variável `DB_URL` é ignorada nos testes de propósito.
 
 **Windows — PowerShell:**
 
@@ -252,12 +253,12 @@ O teste `DatabaseConnectionTest` verifica se a conexão está ativa e confirma q
 ### Verificação manual do catálogo
 
 1. Inicie o PostgreSQL, configure `DB_PASSWORD` e execute `.\mvnw.cmd spring-boot:run` no Windows ou `./mvnw spring-boot:run` no Linux/macOS.
-2. Cadastre um estudante em `POST /api/v1/auth/cadastro` e copie o campo `token` da resposta.
-3. Use `Authorization: Bearer <token>` nas requisições da tabela de endpoints do catálogo.
+2. Faça as requisições da tabela de endpoints do catálogo sem token.
+3. Para que uma aula apareça, ela precisa estar com `situacao = 'PUBLICADO'` e `publicada_em` preenchida.
 4. Execute as consultas na ordem: etapas, anos, disciplinas, aulas e detalhe da aula. Use os IDs retornados para montar a próxima URL.
 5. Confirme que a consulta de detalhe retorna `materiais` e que os itens estão ordenados por `ordem`.
-6. Verifique os cenários de erro: sem token deve retornar `401`; um ID inexistente, como `999999`, deve retornar `404`.
-7. Para validar automaticamente o mesmo fluxo, pare a aplicação se necessário e execute `.\mvnw.cmd test` (ou `./mvnw test`). O teste `CatalogoEducacionalControllerIntegrationTest` cobre a navegação, autenticação e IDs inexistentes.
+6. Verifique os cenários de erro: um ID inexistente, como `999999`, ou uma aula em rascunho deve retornar `404`.
+7. Para validar automaticamente o mesmo fluxo, pare a aplicação se necessário e execute `.\mvnw.cmd test` (ou `./mvnw test`). O teste `CatalogoEducacionalControllerIntegrationTest` cobre a navegação sem login, a ocultação de rascunhos e IDs inexistentes.
 
 ## Como o backend está organizado
 
@@ -279,7 +280,7 @@ As regras abaixo representam o comportamento definido para a plataforma. Elas de
 ### Conteúdos didáticos e contribuição dos professores
 
 - **RN-005 — Hierarquia dos conteúdos:** os conteúdos são modelados por etapa de ensino, ano escolar, disciplina e aula. Cada ano pertence a uma etapa; disciplinas pertencem a um ano; aulas pertencem a uma disciplina.
-- **RN-006 — Acesso aos conteúdos:** o estudante terá acesso aos conteúdos publicados e disponibilizados na plataforma.
+- **RN-006 — Acesso aos conteúdos:** visitantes e estudantes terão acesso aos conteúdos publicados e disponibilizados na plataforma.
 - **RN-007 — Cadastro e edição:** o professor poderá cadastrar conteúdos e editar seus rascunhos, além de enviar sugestões de novas aulas e propostas de melhoria ou correção de aulas existentes.
 - **RN-008 — Avaliação de sugestões:** toda sugestão de novo conteúdo ou alteração de conteúdo compartilhado deverá ser avaliada pela equipe de desenvolvimento e manutenção da plataforma antes de ser publicada.
 - **RN-009 — Incorporação das sugestões:** uma sugestão aprovada será incorporada ao conteúdo oficial; uma sugestão não aprovada não deverá alterar o material publicado.

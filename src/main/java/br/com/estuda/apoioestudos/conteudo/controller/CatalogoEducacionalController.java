@@ -16,7 +16,7 @@ import br.com.estuda.apoioestudos.conteudo.dto.EtapaEnsinoResponse;
 import br.com.estuda.apoioestudos.conteudo.service.CatalogoEducacionalService;
 
 @RestController
-@RequestMapping("/api/v1/estudantes/catalogo")
+@RequestMapping("/api/v1/catalogo")
 public class CatalogoEducacionalController {
 
     private final CatalogoEducacionalService catalogoService;
