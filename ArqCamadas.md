@@ -133,16 +133,16 @@ O filtro JWT em `config` valida o token Bearer e define o principal/permissões 
 
 O projeto utiliza **exclusivamente PostgreSQL**, tanto na execução da aplicação quanto nos testes automatizados. O acesso é feito com **Spring Data JPA/Hibernate**, e o **Flyway** controla as alterações estruturais por migrations.
 
-- `application.properties`: configurações gerais e perfil padrão `local`.
-- `application-local.properties`: conexão com PostgreSQL e configurações de JPA/Flyway.
-- `application-test.properties`: conexão de teste com PostgreSQL e configurações de JPA/Flyway.
+- `application.properties`: configuração comum a todos os ambientes: conexão por variáveis (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`), `ddl-auto=validate`, `open-in-view=false`, JWT (`JWT_SECRET`, `JWT_EXPIRATION`) e perfil padrão `local`.
+- `application-local.properties`: apenas conveniências de desenvolvimento (exibição do SQL).
+- `application-test.properties`: banco isolado `estuda_test` (`TEST_DB_*`) e segredo JWT fixo de teste.
 - `src/main/resources/db/migration/`: scripts SQL versionados pelo Flyway.
 
-A migration `V1` cria a tabela usada no teste inicial de conexão. A migration `V2` cria `tb_usuario` e `tb_perfil_usuario`, com validações para os tipos de perfil e estados de validação docente. O email possui unicidade sem distinção entre maiúsculas e minúsculas.
+A migration `V1` criava uma tabela usada só para validar o Flyway, removida pela `V5`. A migration `V2` cria `tb_usuario` e `tb_perfil_usuario`, com validações para os tipos de perfil e estados de validação docente. O email possui unicidade sem distinção entre maiúsculas e minúsculas.
 
 Senhas são persistidas com BCrypt. Tokens JWT são assinados usando segredo `JWT_SECRET` fornecido pelo ambiente e expiram após uma hora por padrão; não se deve versionar o segredo.
 
-A migration `V3` cria o catálogo educacional e materiais didáticos, com chaves estrangeiras em cascata, ordenação positiva e restrições contra nomes/ordens duplicados no mesmo nível da hierarquia.
+A migration `V3` cria o catálogo educacional e materiais didáticos, com chaves estrangeiras em cascata, ordenação positiva e restrições contra nomes/ordens duplicados no mesmo nível da hierarquia. A `V4` adiciona o estado de publicação das aulas.
 
 O Hibernate utiliza `spring.jpa.hibernate.ddl-auto=validate`: valida o mapeamento sem criar ou atualizar tabelas. Toda alteração estrutural deve ser registrada em uma nova migration Flyway. Não utilizar bancos em memória ou outro SGBD nos testes; as classes de teste ativam o perfil `test` e exigem o PostgreSQL disponível.
 

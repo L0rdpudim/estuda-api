@@ -38,15 +38,12 @@ A configuração geral está em:
 - `src/main/resources/application-local.properties`
 - `src/test/resources/application-test.properties`
 
-Esses arquivos definem:
+`application.properties` concentra o que vale para todos os ambientes: nome, porta `8080`, conexão com PostgreSQL por variáveis de ambiente, `ddl-auto=validate`, `open-in-view=false` e JWT (`JWT_SECRET`, `JWT_EXPIRATION`). Os perfis só sobrescrevem o necessário:
 
-- Nome da aplicação.
-- Porta `8080`.
-- Conexão com PostgreSQL.
-- Configurações do JPA.
-- Configuração do Flyway.
-- Tempo de expiração dos tokens JWT.
-- Configurações específicas para ambiente local e testes.
+- `local` (padrão): exibe o SQL gerado.
+- `test`: banco isolado `estuda_test` e segredo JWT fixo.
+
+O Flyway usa a configuração padrão do Spring Boot (`classpath:db/migration`).
 
 ---
 
@@ -369,6 +366,7 @@ Principais arquivos:
 - `V2__usuarios.sql`
 - `V3__catalogo_educacional.sql`
 - `V4__situacao_publicacao_aula.sql` (estado de publicação das aulas)
+- `V5__remover_tb_teste_conexao.sql` (remove a tabela usada só para validar o Flyway)
 
 A migration `V3` cria as tabelas:
 
