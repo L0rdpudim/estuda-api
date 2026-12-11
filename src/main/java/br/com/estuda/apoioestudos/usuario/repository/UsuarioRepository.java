@@ -17,4 +17,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @EntityGraph(attributePaths = "perfil")
     @Query("select u from Usuario u where lower(u.email) = lower(:email)")
     Optional<Usuario> buscarPorEmail(String email);
+
+    /** Usado a cada requisição autenticada: chave primária + perfil em uma consulta. */
+    @EntityGraph(attributePaths = "perfil")
+    Optional<Usuario> findComPerfilById(Long id);
 }

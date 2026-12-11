@@ -99,6 +99,11 @@ class CatalogoEducacionalControllerIntegrationTest {
             "/disciplinas/999999/aulas", "/aulas/999999"}) {
             mvc.perform(get(BASE + rota)).andExpect(status().isNotFound());
         }
+        // Rota pública inexistente: 404 (antes, o encaminhamento para /error virava 401).
+        mvc.perform(get(BASE + "/rota-inexistente")).andExpect(status().isNotFound());
+        mvc.perform(get(BASE + "/aulas/abc"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Parâmetro inválido: aulaId."));
     }
 
     @Test

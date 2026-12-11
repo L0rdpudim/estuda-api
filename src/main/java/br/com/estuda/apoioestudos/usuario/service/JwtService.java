@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import br.com.estuda.apoioestudos.usuario.entity.Usuario;
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -50,29 +49,24 @@ public class JwtService {
         return Keys.hmacShaKeyFor(bytes);
     }
 
+    /**
+     * O token só identifica o usuário. Perfil, status e situação da conta são lidos do banco
+     * a cada requisição, então desativação e validação valem na hora, e o token não carrega
+     * dados pessoais (o conteúdo de um JWT é legível por quem o possui).
+     */
     public String gerarToken(Usuario usuario) {
         Instant agora = Instant.now();
-        var perfil = usuario.getPerfil();
-
-        var builder = Jwts.builder()
+        return Jwts.builder()
             .subject(usuario.getId().toString())
-            .claim("email", usuario.getEmail())
-            .claim("perfil", perfil.getTipo().name())
             .issuedAt(Date.from(agora))
-            .expiration(Date.from(agora.plus(validade)));
-
-        if (perfil.getStatusValidacaoProfessor() != null) {
-            builder.claim(
-                "statusProfessor",
-                perfil.getStatusValidacaoProfessor().name()
-            );
-        }
-
-        return builder.signWith(chave).compact();
+            .expiration(Date.from(agora.plus(validade)))
+            .signWith(chave)
+            .compact();
     }
 
-    public Claims validarToken(String token) {
-        return parser.parseSignedClaims(token).getPayload();
+    /** Valida assinatura e expiração e devolve o ID do usuário; lança JwtException se inválido. */
+    public Long validarToken(String token) {
+        return Long.valueOf(parser.parseSignedClaims(token).getPayload().getSubject());
     }
 
     public long getValidadeEmSegundos() {

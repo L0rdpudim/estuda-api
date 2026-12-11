@@ -81,7 +81,8 @@ class UsuarioControllerIntegrationTest {
 
         mockMvc.perform(get("/api/v1/professores/test-access")
                 .header("Authorization", "Bearer " + tokenPendente))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.mensagem").value("Acesso negado."));
 
         mockMvc.perform(get("/api/v1/estudantes/test-access")
                 .header("Authorization", "Bearer " + tokenPendente))
@@ -94,6 +95,11 @@ class UsuarioControllerIntegrationTest {
             StatusValidacaoProfessor.VALIDADO
         );
         usuarioRepository.saveAndFlush(usuario);
+
+        // A validação vale na hora, mesmo para o token emitido quando o professor era pendente.
+        mockMvc.perform(get("/api/v1/professores/test-access")
+                .header("Authorization", "Bearer " + tokenPendente))
+            .andExpect(status().isOk());
 
         String login = mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -126,7 +132,43 @@ class UsuarioControllerIntegrationTest {
             .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/v1/auth/me"))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.mensagem").value("Autenticação necessária."));
+    }
+
+    @Test
+    @DisplayName("Conta desativada perde o acesso na hora, mesmo com token ainda válido")
+    void contaDesativadaPerdeAcesso() throws Exception {
+        String cadastro = mockMvc.perform(post("/api/v1/auth/cadastro")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"nome": "Bia", "email": "desativada@example.com",
+                     "senha": "senha-segura-123", "tipoPerfil": "ESTUDANTE"}
+                    """))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        String token = campoJson(cadastro, "token");
+
+        var usuario = usuarioRepository.buscarPorEmail("desativada@example.com").orElseThrow();
+        org.springframework.test.util.ReflectionTestUtils.setField(usuario, "ativo", false);
+        usuarioRepository.saveAndFlush(usuario);
+
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.mensagem").value("Token inválido ou expirado."));
+    }
+
+    @Test
+    @DisplayName("Cadastro público não aceita perfil fora de ESTUDANTE/PROFESSOR (CT-025)")
+    void cadastroRecusaPerfilAdministrativo() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/cadastro")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"nome": "Intruso", "email": "intruso@example.com",
+                     "senha": "senha-segura-123", "tipoPerfil": "ADMINISTRACAO"}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Corpo da requisição inválido."));
     }
 
     @Test

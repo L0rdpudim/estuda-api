@@ -130,6 +130,8 @@ class UsuarioServiceTest {
         assertThatThrownBy(() -> usuarioService.autenticar(
             new LoginRequest("ana@example.com", "senha-incorreta")
         )).isInstanceOf(CredenciaisInvalidasException.class);
+        // Tempo constante: o BCrypt roda mesmo sem conta, contra o hash fictício (CT-011).
+        verify(passwordEncoder).matches(org.mockito.ArgumentMatchers.eq("senha-incorreta"), any());
     }
 
     @Test

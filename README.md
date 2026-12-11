@@ -173,7 +173,7 @@ Content-Type: application/json
 }
 ```
 
-Para cadastrar um professor, envie `"tipoPerfil": "PROFESSOR"`. Professores iniciam com status `PENDENTE`; durante esse período recebem somente a permissão `ROLE_ESTUDANTE`, podendo usar a área de estudante, mas não funcionalidades protegidas com `ROLE_PROFESSOR`. A permissão de professor é concedida somente após a validação do perfil. O status é incluído no token no momento do login/cadastro, então o usuário deverá autenticar novamente para obter permissões atualizadas após uma validação.
+Para cadastrar um professor, envie `"tipoPerfil": "PROFESSOR"`. Professores iniciam com status `PENDENTE`; durante esse período recebem somente a permissão `ROLE_ESTUDANTE`, podendo usar a área de estudante, mas não funcionalidades protegidas com `ROLE_PROFESSOR`. A permissão de professor é concedida somente após a validação do perfil. O token contém apenas o ID do usuário; perfil, status e situação da conta são lidos do banco a cada requisição. Assim, a validação de um professor ou a desativação de uma conta valem na requisição seguinte, sem novo login. O login executa o BCrypt mesmo para e-mails inexistentes, para que o tempo de resposta não revele quais e-mails estão cadastrados.
 
 ### Autenticar
 
