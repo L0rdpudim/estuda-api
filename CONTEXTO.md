@@ -367,6 +367,7 @@ Principais arquivos:
 - `V3__catalogo_educacional.sql`
 - `V4__situacao_publicacao_aula.sql` (estado de publicação das aulas)
 - `V5__remover_tb_teste_conexao.sql` (remove a tabela usada só para validar o Flyway)
+- `V6__url_material_somente_http.sql` (URLs de materiais apenas `http`/`https`, contra XSS)
 
 A migration `V3` cria as tabelas:
 

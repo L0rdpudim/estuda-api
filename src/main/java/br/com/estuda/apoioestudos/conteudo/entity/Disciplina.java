@@ -42,8 +42,8 @@ public class Disciplina extends EntidadeCatalogo {
     }
 
     Disciplina(String nome, int ordem) {
-        this.nome = EtapaEnsino.textoObrigatorio(nome, "O nome da disciplina é obrigatório.");
-        this.ordem = EtapaEnsino.validarOrdem(ordem);
+        this.nome = textoObrigatorio(nome, "O nome da disciplina é obrigatório.");
+        this.ordem = validarOrdem(ordem);
     }
 
     void associarAnoEscolar(AnoEscolar anoEscolar) {

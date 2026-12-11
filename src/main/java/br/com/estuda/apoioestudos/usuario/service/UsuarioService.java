@@ -1,9 +1,9 @@
 package br.com.estuda.apoioestudos.usuario.service;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.util.Locale;
 
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,19 +35,15 @@ public class UsuarioService {
     @Transactional
     public AutenticacaoResponse cadastrar(CadastroUsuarioRequest request) {
         validarTamanhoSenha(request.senha());
-        String email = normalizarEmail(request.email());
-
-        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
-            throw new EmailJaCadastradoException();
-        }
-
         Usuario usuario = new Usuario(
             request.nome().trim(),
-            email,
+            normalizarEmail(request.email()),
             passwordEncoder.encode(request.senha()),
             request.tipoPerfil()
         );
 
+        // A unicidade do e-mail é garantida pelo índice uk_tb_usuario_email_ci, que também
+        // cobre cadastros simultâneos; não há consulta prévia.
         try {
             usuario = usuarioRepository.saveAndFlush(usuario);
         } catch (DataIntegrityViolationException exception) {
@@ -64,7 +60,7 @@ public class UsuarioService {
     public AutenticacaoResponse autenticar(LoginRequest request) {
         validarTamanhoSenha(request.senha());
         Usuario usuario = usuarioRepository
-            .findByEmailIgnoreCase(normalizarEmail(request.email()))
+            .buscarPorEmail(normalizarEmail(request.email()))
             .filter(Usuario::isAtivo)
             .filter(conta -> passwordEncoder.matches(request.senha(), conta.getSenhaHash()))
             .orElseThrow(CredenciaisInvalidasException::new);
@@ -98,10 +94,14 @@ public class UsuarioService {
         }
     }
 
+    /**
+     * Usa o SQLSTATE 23505 (unique_violation), que não depende do idioma do servidor:
+     * o nome da constraint extraído pelo Hibernate vem nulo com mensagens em português.
+     * O e-mail é a única chave única que um cadastro pode violar (as PKs são geradas).
+     */
     private boolean violacaoDeEmailDuplicado(Throwable exception) {
         for (Throwable causa = exception; causa != null; causa = causa.getCause()) {
-            if (causa instanceof ConstraintViolationException violacao
-                && "uk_tb_usuario_email_ci".equals(violacao.getConstraintName())) {
+            if (causa instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
                 return true;
             }
         }

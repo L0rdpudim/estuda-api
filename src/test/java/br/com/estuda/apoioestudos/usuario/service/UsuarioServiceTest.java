@@ -47,7 +47,6 @@ class UsuarioServiceTest {
     @Test
     @DisplayName("Cadastra professor com senha em hash e perfil pendente")
     void cadastrarProfessorArmazenaHashEIniciaPendente() {
-        when(usuarioRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(false);
         when(passwordEncoder.encode("senha-segura"))
             .thenReturn("$2a$12$hash-ficticio");
         when(jwtService.gerarToken(any())).thenReturn("token-assinado");
@@ -77,29 +76,14 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("Não cadastra novamente um e-mail existente")
+    @DisplayName("E-mail já cadastrado (inclusive em cadastro simultâneo) vira 409 pelo índice único")
     void cadastroRejeitaEmailDuplicado() {
-        when(usuarioRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(true);
-
-        assertThatThrownBy(() -> usuarioService.cadastrar(new CadastroUsuarioRequest(
-            "Ana",
-            "ana@example.com",
-            "senha-segura",
-            TipoPerfil.ESTUDANTE
-        ))).isInstanceOf(EmailJaCadastradoException.class);
-
-        verify(usuarioRepository, never()).saveAndFlush(any());
-    }
-
-    @Test
-    @DisplayName("Converte conflito concorrente no índice único do e-mail em 409")
-    void cadastroTrataConflitoConcorrenteDeEmail() {
-        when(usuarioRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(false);
         when(passwordEncoder.encode("senha-segura")).thenReturn("$2a$12$hash-ficticio");
+        // Como no servidor em português: o Hibernate não extrai o nome da constraint.
         var violacao = new ConstraintViolationException(
             "email duplicado",
-            new SQLException("duplicate key"),
-            "uk_tb_usuario_email_ci"
+            new SQLException("duplicar valor da chave viola a restrição de unicidade", "23505"),
+            null
         );
         when(usuarioRepository.saveAndFlush(any(Usuario.class)))
             .thenThrow(new DataIntegrityViolationException("constraint", violacao));
@@ -122,7 +106,7 @@ class UsuarioServiceTest {
             TipoPerfil.ESTUDANTE
         );
         ReflectionTestUtils.setField(usuario, "id", 7L);
-        when(usuarioRepository.findByEmailIgnoreCase("ana@example.com"))
+        when(usuarioRepository.buscarPorEmail("ana@example.com"))
             .thenReturn(Optional.of(usuario));
         when(passwordEncoder.matches("senha-segura", usuario.getSenhaHash())).thenReturn(true);
         when(jwtService.gerarToken(any())).thenReturn("token-assinado");
@@ -140,7 +124,7 @@ class UsuarioServiceTest {
     @Test
     @DisplayName("Retorna o mesmo erro para usuário inexistente e senha incorreta")
     void autenticarComCredenciaisInvalidas() {
-        when(usuarioRepository.findByEmailIgnoreCase("ana@example.com"))
+        when(usuarioRepository.buscarPorEmail("ana@example.com"))
             .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> usuarioService.autenticar(
@@ -160,6 +144,6 @@ class UsuarioServiceTest {
             TipoPerfil.ESTUDANTE
         ))).isInstanceOf(IllegalArgumentException.class);
 
-        verify(usuarioRepository, never()).existsByEmailIgnoreCase(any());
+        verify(usuarioRepository, never()).saveAndFlush(any());
     }
 }
