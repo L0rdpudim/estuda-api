@@ -1,12 +1,12 @@
-package br.com.estuda.apoioestudos.controllers;
+package br.com.estuda.apoioestudos.status.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.estuda.apoioestudos.services.StatusService;
-import br.com.estuda.apoioestudos.dtos.StatusResponse;
+import br.com.estuda.apoioestudos.status.service.StatusService;
+import br.com.estuda.apoioestudos.status.dto.StatusResponse;
 
 @RestController
 @RequestMapping("/api/v1")

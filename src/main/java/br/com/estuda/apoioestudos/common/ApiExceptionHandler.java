@@ -7,10 +7,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import br.com.estuda.apoioestudos.conteudo.service.CatalogoNaoEncontradoException;
 import br.com.estuda.apoioestudos.usuario.service.CredenciaisInvalidasException;
@@ -62,6 +64,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<Map<String, String>> parametroInvalido(MethodArgumentTypeMismatchException e) {
         return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + e.getName() + ".");
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<Map<String, String>> metodoNaoPermitido(HttpRequestMethodNotSupportedException e) {
+        return resposta(HttpStatus.METHOD_NOT_ALLOWED, "Método " + e.getMethod() + " não permitido.");
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ResponseEntity<Map<String, String>> rotaInexistente(NoResourceFoundException e) {
+        return resposta(HttpStatus.NOT_FOUND, "Recurso não encontrado.");
     }
 
     private static ResponseEntity<Map<String, String>> resposta(HttpStatus status, String mensagem) {
