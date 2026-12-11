@@ -39,8 +39,8 @@ public class AnoEscolar extends EntidadeCatalogo {
     }
 
     AnoEscolar(String nome, int ordem) {
-        this.nome = EtapaEnsino.textoObrigatorio(nome, "O nome do ano escolar é obrigatório.");
-        this.ordem = EtapaEnsino.validarOrdem(ordem);
+        this.nome = textoObrigatorio(nome, "O nome do ano escolar é obrigatório.");
+        this.ordem = validarOrdem(ordem);
     }
 
     void associarEtapaEnsino(EtapaEnsino etapaEnsino) {

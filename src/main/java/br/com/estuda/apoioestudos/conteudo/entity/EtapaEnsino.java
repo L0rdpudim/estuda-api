@@ -43,20 +43,6 @@ public class EtapaEnsino extends EntidadeCatalogo {
         return anoEscolar;
     }
 
-    static String textoObrigatorio(String valor, String mensagem) {
-        if (valor == null || valor.isBlank()) {
-            throw new IllegalArgumentException(mensagem);
-        }
-        return valor.trim();
-    }
-
-    static int validarOrdem(int ordem) {
-        if (ordem < 1) {
-            throw new IllegalArgumentException("A ordem deve ser maior que zero.");
-        }
-        return ordem;
-    }
-
     public String getNome() {
         return nome;
     }

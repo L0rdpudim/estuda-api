@@ -52,9 +52,9 @@ public class Aula extends EntidadeCatalogo {
     }
 
     Aula(String titulo, String descricao, int ordem) {
-        this.titulo = EtapaEnsino.textoObrigatorio(titulo, "O título da aula é obrigatório.");
-        this.descricao = descricao == null || descricao.isBlank() ? null : descricao.trim();
-        this.ordem = EtapaEnsino.validarOrdem(ordem);
+        this.titulo = textoObrigatorio(titulo, "O título da aula é obrigatório.");
+        this.descricao = textoOpcional(descricao);
+        this.ordem = validarOrdem(ordem);
     }
 
     void associarDisciplina(Disciplina disciplina) {

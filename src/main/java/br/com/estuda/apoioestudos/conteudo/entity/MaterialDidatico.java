@@ -46,10 +46,16 @@ public class MaterialDidatico extends EntidadeCatalogo {
         int ordem
     ) {
         this.tipo = Objects.requireNonNull(tipo, "O tipo do material é obrigatório.");
-        this.titulo = EtapaEnsino.textoObrigatorio(titulo, "O título do material é obrigatório.");
-        this.ordem = EtapaEnsino.validarOrdem(ordem);
+        this.titulo = textoObrigatorio(titulo, "O título do material é obrigatório.");
+        this.ordem = validarOrdem(ordem);
+        // O conteúdo não é aparado para preservar a formatação do texto.
         this.conteudo = conteudo == null || conteudo.isBlank() ? null : conteudo;
-        this.url = url == null || url.isBlank() ? null : url.trim();
+        this.url = textoOpcional(url);
+
+        // Só http(s): esquemas como javascript: viram XSS quando o frontend renderiza o link.
+        if (this.url != null && !this.url.matches("(?i)^https?://\\S+$")) {
+            throw new IllegalArgumentException("A URL do material deve usar http ou https.");
+        }
 
         if (tipo == TipoMaterialDidatico.TEXTO && this.conteudo == null) {
             throw new IllegalArgumentException("Material textual exige conteúdo.");

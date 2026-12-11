@@ -55,7 +55,7 @@ class UsuarioRepositoryTest {
         entityManager.clear();
 
         Usuario estudantePersistido = usuarioRepository
-            .findByEmailIgnoreCase(estudante.getEmail().toUpperCase(Locale.ROOT))
+            .buscarPorEmail(estudante.getEmail().toUpperCase(Locale.ROOT))
             .orElseThrow();
         Usuario professorPersistido = usuarioRepository.findById(professorId).orElseThrow();
 

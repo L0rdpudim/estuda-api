@@ -142,7 +142,7 @@ A migration `V1` criava uma tabela usada só para validar o Flyway, removida pel
 
 Senhas são persistidas com BCrypt. Tokens JWT são assinados usando segredo `JWT_SECRET` fornecido pelo ambiente e expiram após uma hora por padrão; não se deve versionar o segredo.
 
-A migration `V3` cria o catálogo educacional e materiais didáticos, com chaves estrangeiras em cascata, ordenação positiva e restrições contra nomes/ordens duplicados no mesmo nível da hierarquia. A `V4` adiciona o estado de publicação das aulas.
+A migration `V3` cria o catálogo educacional e materiais didáticos, com chaves estrangeiras em cascata, ordenação positiva e restrições contra nomes/ordens duplicados no mesmo nível da hierarquia. A `V4` adiciona o estado de publicação das aulas e a `V6` restringe as URLs de materiais a `http`/`https`.
 
 O Hibernate utiliza `spring.jpa.hibernate.ddl-auto=validate`: valida o mapeamento sem criar ou atualizar tabelas. Toda alteração estrutural deve ser registrada em uma nova migration Flyway. Não utilizar bancos em memória ou outro SGBD nos testes; as classes de teste ativam o perfil `test` e exigem o PostgreSQL disponível.
 

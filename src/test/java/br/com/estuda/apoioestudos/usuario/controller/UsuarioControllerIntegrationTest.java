@@ -64,7 +64,7 @@ class UsuarioControllerIntegrationTest {
             .getContentAsString();
         String tokenPendente = campoJson(cadastro, "token");
         var usuarioCadastrado = usuarioRepository
-            .findByEmailIgnoreCase("professor-auth@example.com")
+            .buscarPorEmail("professor-auth@example.com")
             .orElseThrow();
         assertThat(usuarioCadastrado.getSenhaHash()).isNotEqualTo("senha-segura-123");
         assertThat(passwordEncoder.matches(
@@ -88,7 +88,7 @@ class UsuarioControllerIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(content().string("permitido"));
 
-        var usuario = usuarioRepository.findByEmailIgnoreCase("professor-auth@example.com")
+        var usuario = usuarioRepository.buscarPorEmail("professor-auth@example.com")
             .orElseThrow();
         usuario.getPerfil().atualizarStatusValidacaoProfessor(
             StatusValidacaoProfessor.VALIDADO
@@ -127,6 +127,20 @@ class UsuarioControllerIntegrationTest {
 
         mockMvc.perform(get("/api/v1/auth/me"))
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("E-mail já cadastrado, em qualquer caixa, retorna 409 pelo índice único")
+    void cadastroDuplicadoRetornaConflito() throws Exception {
+        String corpo = """
+            {"nome": "Ana", "email": "%s", "senha": "senha-segura-123", "tipoPerfil": "ESTUDANTE"}
+            """;
+        mockMvc.perform(post("/api/v1/auth/cadastro").contentType(MediaType.APPLICATION_JSON)
+                .content(corpo.formatted("duplicado@example.com")))
+            .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/v1/auth/cadastro").contentType(MediaType.APPLICATION_JSON)
+                .content(corpo.formatted("DUPLICADO@Example.com")))
+            .andExpect(status().isConflict());
     }
 
     private String campoJson(String json, String campo) throws Exception {
