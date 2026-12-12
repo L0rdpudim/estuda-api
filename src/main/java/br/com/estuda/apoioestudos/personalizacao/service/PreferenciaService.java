@@ -47,6 +47,7 @@ public class PreferenciaService {
                     || preferencias.disciplinasDoAno(pedido.disciplinaIds(), pedido.anoEscolarId()).size() == pedido.disciplinaIds().size(),
                 "As disciplinas de interesse devem ser do ano escolar escolhido.");
         }
+        preferencias.travarDoEstudante(usuario.id());
         PreferenciaEstudo preferencia = preferencias.findById(usuario.id()).orElseGet(() -> new PreferenciaEstudo(usuario.id()));
         preferencia.responder(pedido.anoEscolarId(), pedido.disciplinaIds(), pedido.metodologias(), pedido.interesseEnem());
         return resposta(preferencias.saveAndFlush(preferencia));
@@ -56,6 +57,7 @@ public class PreferenciaService {
     @Transactional
     public void ignorar(UsuarioAutenticado usuario) {
         exigirEstudante(usuario);
+        preferencias.travarDoEstudante(usuario.id());
         var atual = preferencias.findById(usuario.id());
         if (atual.isPresent()) {
             if (atual.get().getSituacao() == SituacaoQuestionario.RESPONDIDO) {

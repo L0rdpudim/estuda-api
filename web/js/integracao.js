@@ -198,6 +198,11 @@
 
   // primeiroAcesso: aberto logo após o login; "Agora não" registra que o estudante ignorou (RN-018).
   async function abrirQuestionario(primeiroAcesso = false) {
+    // Sem o catálogo não há anos para escolher: salvar assim apagaria o ano já respondido.
+    if (!catalogo.pronto) {
+      if (!primeiroAcesso) avisar("O catálogo ainda não carregou. Tente abrir as preferências em instantes.");
+      return;
+    }
     let atual;
     try {
       atual = await api.preferencias();
@@ -209,6 +214,10 @@
     document.getElementById("preferencesDialog")?.remove();
 
     const anos = [...anosDoCatalogo].sort((a, b) => a.ordem[0] - b.ordem[0] || a.ordem[1] - b.ordem[1]);
+    // Ano salvo que não está no catálogo carregado continua escolhível (com as disciplinas salvas).
+    if (atual.anoEscolar && !anos.some((a) => a.id === atual.anoEscolar.id)) {
+      anos.push({ id: atual.anoEscolar.id, nome: atual.anoEscolar.nome, etapa: atual.anoEscolar.etapa, disciplinas: atual.disciplinas || [] });
+    }
     const selecaoAno = el("select", { name: "ano" }, el("option", { value: "", text: "Prefiro não informar" }),
       anos.map((a) => el("option", { value: String(a.id), text: `${a.nome} · ${a.etapa}` })));
     selecaoAno.value = atual.anoEscolar ? String(atual.anoEscolar.id) : "";
