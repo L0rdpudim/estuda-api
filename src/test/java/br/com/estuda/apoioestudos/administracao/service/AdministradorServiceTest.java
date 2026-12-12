@@ -1,0 +1,102 @@
+package br.com.estuda.apoioestudos.administracao.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import br.com.estuda.apoioestudos.administracao.entity.AcaoAdministrativa;
+import br.com.estuda.apoioestudos.administracao.repository.RegistroAuditoriaRepository;
+import br.com.estuda.apoioestudos.usuario.dto.LoginRequest;
+import br.com.estuda.apoioestudos.usuario.entity.TipoPerfil;
+import br.com.estuda.apoioestudos.usuario.service.CredenciaisInvalidasException;
+import br.com.estuda.apoioestudos.usuario.service.EmailJaCadastradoException;
+import br.com.estuda.apoioestudos.usuario.service.JwtService;
+import br.com.estuda.apoioestudos.usuario.service.UsuarioService;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class AdministradorServiceTest {
+
+    private static final String SENHA = "senha-administrativa-forte";
+
+    @Autowired private AdministradorService administradorService;
+    @Autowired private RegistroAuditoriaRepository auditoria;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private UsuarioService usuarioService;
+    @Autowired private JwtService jwtService;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private MockMvc mvc;
+
+    @Test
+    @DisplayName("Cria conta nominal de administração e registra na auditoria (CT-037, CT-038)")
+    void criaContaComAuditoria() {
+        var conta = administradorService.criar("Equipe Um", " Admin@Estuda.dev ", SENHA, "teste");
+
+        assertThat(conta.getEmail()).isEqualTo("admin@estuda.dev");
+        assertThat(conta.getPerfil().getTipo()).isEqualTo(TipoPerfil.ADMINISTRACAO);
+        assertThat(conta.getPerfil().getStatusValidacaoProfessor()).isNull();
+        assertThat(passwordEncoder.matches(SENHA, conta.getSenhaHash())).isTrue();
+
+        var registros = auditoria.findByAlvoIdOrderByIdAsc(conta.getId());
+        assertThat(registros).singleElement().satisfies(r -> {
+            assertThat(r.getAcao()).isEqualTo(AcaoAdministrativa.CONTA_ADMINISTRATIVA_CRIADA);
+            assertThat(r.getResponsavelId()).isNull();
+            assertThat(r.getDetalhe()).contains("script interno", "teste");
+            assertThat(r.getRegistradoEm()).isNotNull();
+        });
+    }
+
+    @Test
+    @DisplayName("Recusa senha fraca, e-mail inválido e e-mail já cadastrado")
+    void recusaDadosInvalidos() {
+        assertThatThrownBy(() -> administradorService.criar("Equipe", "a@estuda.dev", "curta-123", "t"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("12 caracteres");
+        assertThatThrownBy(() -> administradorService.criar("Equipe", "sem-arroba", SENHA, "t"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("e-mail");
+
+        administradorService.criar("Equipe", "repetido@estuda.dev", SENHA, "t");
+        assertThatThrownBy(() -> administradorService.criar("Outra", "REPETIDO@estuda.dev", SENHA, "t"))
+            .isInstanceOf(EmailJaCadastradoException.class);
+    }
+
+    @Test
+    @DisplayName("Conta de administração não entra pela API pública: login e token recusados (RN-036)")
+    void administracaoNaoUsaApiPublica() throws Exception {
+        var conta = administradorService.criar("Equipe", "oculto@estuda.dev", SENHA, "t");
+
+        // Mesma resposta de credencial errada: o login não revela que a conta existe.
+        assertThatThrownBy(() -> usuarioService.autenticar(new LoginRequest("oculto@estuda.dev", SENHA)))
+            .isInstanceOf(CredenciaisInvalidasException.class);
+
+        mvc.perform(get("/api/v1/auth/me")
+                .header("Authorization", "Bearer " + jwtService.gerarToken(conta)))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Auditoria é imutável: o banco recusa UPDATE e DELETE")
+    void auditoriaImutavel() {
+        var conta = administradorService.criar("Equipe", "imutavel@estuda.dev", SENHA, "t");
+        Long registro = auditoria.findByAlvoIdOrderByIdAsc(conta.getId()).getFirst().getId();
+
+        assertThatThrownBy(() -> jdbc.update(
+            "UPDATE tb_auditoria_administrativa SET detalhe = 'adulterado' WHERE id = ?", registro))
+            .isInstanceOf(DataAccessException.class)
+            .hasMessageContaining("não pode ser alterada");
+    }
+}

@@ -51,7 +51,7 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("Token inválido, conta inativa ou usuário removido interrompem com 401 em JSON")
+    @DisplayName("Token inválido, conta inativa, removida ou de administração interrompem com 401 em JSON")
     void recusaTokenInvalidoContaInativaOuInexistente() throws Exception {
         when(jwtService.validarToken("invalido")).thenThrow(new JwtException("inválido"));
         Usuario inativo = usuario(TipoPerfil.ESTUDANTE);
@@ -60,8 +60,10 @@ class JwtAuthenticationFilterTest {
         when(repository.findComPerfilById(10L)).thenReturn(Optional.of(inativo));
         when(jwtService.validarToken("removido")).thenReturn(99L);
         when(repository.findComPerfilById(99L)).thenReturn(Optional.empty());
+        when(jwtService.validarToken("admin")).thenReturn(20L);
+        when(repository.findComPerfilById(20L)).thenReturn(Optional.of(usuario(TipoPerfil.ADMINISTRACAO)));
 
-        for (String token : new String[] {"invalido", "inativo", "removido"}) {
+        for (String token : new String[] {"invalido", "inativo", "removido", "admin"}) {
             var chain = new MockFilterChain();
             var response = autenticar(token, chain);
             assertThat(response.getStatus()).isEqualTo(401);

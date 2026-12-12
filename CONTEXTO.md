@@ -309,6 +309,18 @@ Eles impedem que as entidades JPA sejam expostas diretamente pela API.
 
 ---
 
+## Módulo de administração
+
+O módulo está em:
+
+`src/main/java/br/com/estuda/apoioestudos/administracao/`
+
+- **Perfil `ADMINISTRACAO`** (`TipoPerfil`): interno, sem status de validação. O cadastro público usa outro enum, `TipoCadastro` (só `ESTUDANTE` e `PROFESSOR`), então enviar `"ADMINISTRACAO"` resulta em `400`.
+- **Sem acesso pela API pública:** `Usuario.podeUsarApiPublica()` recusa contas inativas e de administração, tanto no login (mesma resposta de credencial errada, sem revelar a conta) quanto no filtro JWT (`401`). A autenticação da equipe virá com a instância administrativa (#026).
+- **`AdministradorService.criar`:** valida e-mail e senha (mínimo de 12 caracteres), recusa e-mail repetido, grava a conta e registra `CONTA_ADMINISTRATIVA_CRIADA` na auditoria, na mesma transação.
+- **`CriarAdministradorRunner`:** comando interno, ativo só no perfil `criar-admin`, que roda sem servidor web (`application-criar-admin.properties`), lê nome e e-mail de `ADMIN_NOME`/`ADMIN_EMAIL` e a senha do terminal (ou de `ADMIN_SENHA`), e encerra. Como não há servidor web nesse perfil, o `SecurityFilterChain` usa `@ConditionalOnWebApplication`.
+- **Auditoria (`RegistroAuditoria`):** responsável (nulo quando é script), ação, alvo, detalhe e data. A entidade é `@Immutable`, o repositório só oferece inclusão e consulta, e um gatilho no banco recusa `UPDATE` e `DELETE`.
+
 ## Tratamento de erros
 
 O tratamento global está em:
@@ -368,6 +380,7 @@ Principais arquivos:
 - `V4__situacao_publicacao_aula.sql` (estado de publicação das aulas)
 - `V5__remover_tb_teste_conexao.sql` (remove a tabela usada só para validar o Flyway)
 - `V6__url_material_somente_http.sql` (URLs de materiais apenas `http`/`https`, contra XSS)
+- `V7__perfil_administracao_e_auditoria.sql` (perfil `ADMINISTRACAO` e auditoria administrativa imutável)
 
 A migration `V3` cria as tabelas:
 

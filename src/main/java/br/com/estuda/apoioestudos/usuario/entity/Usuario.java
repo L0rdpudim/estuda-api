@@ -100,6 +100,14 @@ public class Usuario {
         return ativo;
     }
 
+    /**
+     * Conta ativa e de perfil público. Contas de administração não entram pela API pública
+     * (login nem token): terão autenticação própria na instância administrativa (#026).
+     */
+    public boolean podeUsarApiPublica() {
+        return ativo && perfil.getTipo() != TipoPerfil.ADMINISTRACAO;
+    }
+
     public Instant getCriadoEm() {
         return criadoEm;
     }
