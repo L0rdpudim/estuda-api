@@ -6,14 +6,12 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.estuda.apoioestudos.common.AcaoNaoPermitidaException;
 import br.com.estuda.apoioestudos.common.ConflitoException;
 import br.com.estuda.apoioestudos.personalizacao.dto.PreferenciasRequest;
 import br.com.estuda.apoioestudos.personalizacao.dto.PreferenciasResponse;
 import br.com.estuda.apoioestudos.personalizacao.entity.PreferenciaEstudo;
 import br.com.estuda.apoioestudos.personalizacao.entity.SituacaoQuestionario;
 import br.com.estuda.apoioestudos.personalizacao.repository.PreferenciaEstudoRepository;
-import br.com.estuda.apoioestudos.usuario.entity.TipoPerfil;
 import br.com.estuda.apoioestudos.usuario.service.UsuarioAutenticado;
 
 /**
@@ -80,9 +78,7 @@ public class PreferenciaService {
     }
 
     private static void exigirEstudante(UsuarioAutenticado usuario) {
-        if (usuario.tipoPerfil() != TipoPerfil.ESTUDANTE) {
-            throw new AcaoNaoPermitidaException("O questionário de personalização é para estudantes.");
-        }
+        usuario.exigirEstudante("O questionário de personalização é para estudantes.");
     }
 
     private static void exigir(boolean condicao, String mensagem) {
