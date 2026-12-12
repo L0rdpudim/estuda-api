@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -12,6 +13,7 @@ final class Validacao {
 
     private static final Pattern ID_CAMPO = Pattern.compile("[a-z][a-z0-9_]{0,29}");
     private static final Pattern ACENTOS = Pattern.compile("\\p{M}+");
+    private static final Pattern NUMERO = Pattern.compile("[+-]?(\\d+([.,]\\d*)?|[.,]\\d+)");
     private static final Pattern ESPACOS = Pattern.compile("\\s+");
 
     private Validacao() {
@@ -53,6 +55,19 @@ final class Validacao {
         exigir(id != null && ID_CAMPO.matcher(id).matches(),
             "Identificador de campo inválido: use letras minúsculas, números e _ (até 30).");
         return id;
+    }
+
+    /** Número digitado com vírgula ou ponto decimal, ignorando espaços (D3); vazio se não for número. */
+    static Optional<BigDecimal> lerNumero(String digitado) {
+        String limpo = digitado == null ? "" : ESPACOS.matcher(digitado).replaceAll("");
+        return NUMERO.matcher(limpo).matches()
+            ? Optional.of(new BigDecimal(limpo.replace(',', '.')))
+            : Optional.empty();
+    }
+
+    /** Certo se a distância até o esperado não passa da tolerância (D3). */
+    static boolean numeroConfere(String digitado, BigDecimal esperado, BigDecimal tolerancia) {
+        return lerNumero(digitado).map(n -> n.subtract(esperado).abs().compareTo(tolerancia) <= 0).orElse(false);
     }
 
     /** Ignora maiúsculas e minúsculas, acentos e espaços extras (D4). */

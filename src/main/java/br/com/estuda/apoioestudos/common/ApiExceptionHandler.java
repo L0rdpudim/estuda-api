@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import br.com.estuda.apoioestudos.conteudo.service.CatalogoNaoEncontradoException;
 import br.com.estuda.apoioestudos.usuario.service.CredenciaisInvalidasException;
 import br.com.estuda.apoioestudos.usuario.service.EmailJaCadastradoException;
 import jakarta.servlet.http.HttpServletResponse;
@@ -37,8 +36,8 @@ public class ApiExceptionHandler {
         return resposta(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
-    @ExceptionHandler(CatalogoNaoEncontradoException.class)
-    ResponseEntity<Map<String, String>> naoEncontrado(CatalogoNaoEncontradoException e) {
+    @ExceptionHandler(RecursoNaoEncontradoException.class)
+    ResponseEntity<Map<String, String>> naoEncontrado(RecursoNaoEncontradoException e) {
         return resposta(HttpStatus.NOT_FOUND, e.getMessage());
     }
 

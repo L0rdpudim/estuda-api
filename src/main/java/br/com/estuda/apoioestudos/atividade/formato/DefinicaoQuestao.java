@@ -18,4 +18,7 @@ public sealed interface DefinicaoQuestao
     }
 
     FormatoQuestao formato();
+
+    /** Corrige no backend (RN-026); o frontend nunca envia a nota. */
+    Correcao corrigir(Resposta resposta);
 }

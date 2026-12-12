@@ -18,4 +18,6 @@ public interface AulaRepository extends JpaRepository<Aula, Long> {
 
     @EntityGraph(attributePaths = "materiais")
     Optional<Aula> findWithMateriaisByIdAndSituacao(Long id, SituacaoPublicacao situacao);
+
+    boolean existsByIdAndSituacao(Long id, SituacaoPublicacao situacao);
 }

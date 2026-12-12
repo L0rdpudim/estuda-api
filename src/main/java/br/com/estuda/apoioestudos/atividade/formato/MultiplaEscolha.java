@@ -4,6 +4,7 @@ import static br.com.estuda.apoioestudos.atividade.formato.Validacao.exigir;
 import static br.com.estuda.apoioestudos.atividade.formato.Validacao.textos;
 
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonView;
 
@@ -23,6 +24,12 @@ public record MultiplaEscolha(
         char ultima = (char) ('A' + alternativas.size() - 1);
         exigir(correta != null && correta.length() == 1 && correta.charAt(0) >= 'A' && correta.charAt(0) <= ultima,
             "A alternativa correta deve ser uma letra de A a " + ultima + ".");
+    }
+
+    @Override
+    public Correcao corrigir(Resposta resposta) {
+        boolean certa = resposta.alternativa() != null && correta.equalsIgnoreCase(resposta.alternativa().strip());
+        return new Correcao(Map.of("alternativa", certa), Map.of("alternativa", correta));
     }
 
     @Override
