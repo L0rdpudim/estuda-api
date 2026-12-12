@@ -12,6 +12,13 @@ import br.com.estuda.apoioestudos.personalizacao.entity.PreferenciaEstudo;
 
 public interface PreferenciaEstudoRepository extends JpaRepository<PreferenciaEstudo, Long> {
 
+    /**
+     * Fila por estudante até o fim da transação: duas abas gravando juntas não disputam a chave nem as
+     * listas. Trava consultiva do PostgreSQL (não trava tabela nem exige permissão); a chave é o id.
+     */
+    @Query(value = "select 1 from (select pg_advisory_xact_lock(:usuarioId)) as trava", nativeQuery = true)
+    int travarDoEstudante(Long usuarioId);
+
     /** Ano escolar com a etapa, para validar e mostrar a escolaridade. */
     @Query("""
         select new br.com.estuda.apoioestudos.personalizacao.dto.PreferenciasResponse$Ano(a.id, a.nome, e.id, e.nome)

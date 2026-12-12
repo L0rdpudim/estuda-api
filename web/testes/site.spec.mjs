@@ -216,3 +216,20 @@ test("questionário: aparece no primeiro login, salva pela API e pode ser atuali
               JOIN tb_disciplina d ON d.id = pd.disciplina_id WHERE u.email = '${email}' GROUP BY p.interesse_enem;`))
     .toBe("false:Matemática");
 });
+
+test("questionário sem catálogo carregado: não abre, avisa e não apaga as respostas salvas", async ({ page }) => {
+  await page.goto("/");
+  const email = await cadastrar(page);   // ignora o questionário
+  sql(`UPDATE tb_preferencia_estudo p SET situacao = 'RESPONDIDO', interesse_enem = true,
+         ano_escolar_id = (SELECT id FROM tb_ano_escolar WHERE nome = '3º ano' LIMIT 1)
+       FROM tb_usuario u WHERE u.id = p.usuario_id AND u.email = '${email}';`);
+  await page.route("**/api/v1/catalogo/**", (rota) => rota.abort());
+  await page.reload();
+  await page.getByRole("button", { name: "Preferências" }).click();
+  await expect(page.locator("#sessionNotice")).toContainText("O catálogo ainda não carregou");
+  await expect(page.locator("#preferencesDialog")).toHaveCount(0);
+  expect(sql(`SELECT p.ano_escolar_id IS NOT NULL FROM tb_preferencia_estudo p JOIN tb_usuario u ON u.id = p.usuario_id
+              WHERE u.email = '${email}';`)).toBe("t");
+  // As falhas de rede provocadas pelo bloqueio acima são esperadas; qualquer outro erro continua reprovando.
+  page.errosDoConsole = page.errosDoConsole.filter((e) => !/^Failed to load resource: net::ERR_FAILED$/.test(e));
+});
