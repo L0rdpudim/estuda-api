@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.MultipartConfigElement;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,7 @@ class ValidacaoDocenteControllerTest {
     @Autowired private UsuarioRepository usuarios;
     @Autowired private JwtService jwt;
     @Autowired private JdbcTemplate banco;
+    @Autowired private MultipartConfigElement multipart;
 
     private String pendente;
     private String outro;
@@ -121,6 +123,12 @@ class ValidacaoDocenteControllerTest {
             + "AND conteudo_cifrado IS NULL AND chave_cifrada IS NULL AND hash_sha256 IS NOT NULL", Long.class, id)).isOne();
         cancelar(pendente, id).andExpect(status().isConflict());
         enviar(pendente, "CNDB", arquivo(PDF)).andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("Uploads ficam na memória: o documento em claro nunca vai para um arquivo temporário (RN-015)")
+    void semArquivoTemporario() {
+        assertThat((long) multipart.getFileSizeThreshold()).isGreaterThanOrEqualTo(multipart.getMaxFileSize());
     }
 
     private ResultActions enviar(String token, String tipo, MockMultipartFile... arquivos) throws Exception {
