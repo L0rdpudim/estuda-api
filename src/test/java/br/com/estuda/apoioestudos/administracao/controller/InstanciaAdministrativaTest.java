@@ -25,7 +25,7 @@ import br.com.estuda.apoioestudos.usuario.entity.Usuario;
 import br.com.estuda.apoioestudos.usuario.repository.UsuarioRepository;
 
 /** Sobe a aplicação com o perfil admin ("test" por último, para usar o banco de testes). */
-@SpringBootTest
+@SpringBootTest(properties = "app.cors.origens=http://localhost:5500")
 @AutoConfigureMockMvc
 @ActiveProfiles({"admin", "test"})
 @Transactional
@@ -78,6 +78,10 @@ class InstanciaAdministrativaTest {
         mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/status")).andExpect(status().isOk());
+        // Sem CORS na administração, mesmo para o endereço do site (#024).
+        mvc.perform(get("/api/v1/status").header("Origin", "http://localhost:5500"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .doesNotExist("Access-Control-Allow-Origin"));
     }
 
     private String token(String email, String senha) throws Exception {

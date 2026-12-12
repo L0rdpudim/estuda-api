@@ -67,7 +67,7 @@ public class CatalogoEducacionalService {
         return exigirPai(aulas.findByDisciplinaIdAndSituacaoOrderByOrdemAsc(disciplinaId, PUBLICADO)
             .stream()
             .map(a -> new AulaResponse(
-                a.getId(), a.getTitulo(), a.getDescricao(), a.getOrdem(), disciplinaId))
+                a.getId(), a.getChave(), a.getTitulo(), a.getDescricao(), a.getOrdem(), disciplinaId))
             .toList(), disciplinas, disciplinaId, "Disciplina não encontrada.");
     }
 
@@ -76,7 +76,7 @@ public class CatalogoEducacionalService {
         var aula = aulas.findWithMateriaisByIdAndSituacao(aulaId, PUBLICADO)
             .orElseThrow(() -> new RecursoNaoEncontradoException("Aula não encontrada."));
         return new AulaConteudoResponse(
-            aula.getId(), aula.getTitulo(), aula.getDescricao(), aula.getOrdem(),
+            aula.getId(), aula.getChave(), aula.getTitulo(), aula.getDescricao(), aula.getOrdem(),
             aula.getDisciplina().getId(),
             aula.getMateriais().stream()
                 .map(m -> new MaterialDidaticoResponse(

@@ -27,6 +27,10 @@ public class Aula extends EntidadeCatalogo {
     @Column(name = "titulo", nullable = false, length = 200)
     private String titulo;
 
+    /** Identificador estável usado pelo site para a apresentação da aula (V13); opcional. */
+    @Column(name = "chave", length = 60)
+    private String chave;
+
     @Column(name = "descricao", columnDefinition = "TEXT")
     private String descricao;
 
@@ -54,6 +58,13 @@ public class Aula extends EntidadeCatalogo {
 
     void associarDisciplina(Disciplina disciplina) {
         this.disciplina = disciplina;
+    }
+
+    public void definirChave(String chave) {
+        if (chave != null && !chave.matches("[a-z0-9]+(-[a-z0-9]+)*")) {
+            throw new IllegalArgumentException("A chave da aula usa só letras minúsculas, números e hífens.");
+        }
+        this.chave = chave;
     }
 
     /** Idempotente: republicar não altera a data da primeira publicação. */
@@ -88,6 +99,7 @@ public class Aula extends EntidadeCatalogo {
 
     public Disciplina getDisciplina() { return disciplina; }
     public String getTitulo() { return titulo; }
+    public String getChave() { return chave; }
     public String getDescricao() { return descricao; }
     public int getOrdem() { return ordem; }
     public SituacaoPublicacao getSituacao() { return situacao; }
