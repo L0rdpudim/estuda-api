@@ -27,5 +27,9 @@ public record Deslizante(
             "O valor esperado deve estar entre o mínimo e o máximo.");
         tolerancia = tolerancia == null ? BigDecimal.ZERO : tolerancia;
         exigir(tolerancia.signum() >= 0, "A tolerância não pode ser negativa.");
+        // O controle só para em mínimo + k × passo: a resposta certa precisa ser alcançável.
+        BigDecimal resto = esperado.subtract(minimo).remainder(passo);
+        exigir(resto.min(passo.subtract(resto)).compareTo(tolerancia) <= 0,
+            "O valor esperado não é alcançável com esse passo: ajuste o passo ou a tolerância.");
     }
 }

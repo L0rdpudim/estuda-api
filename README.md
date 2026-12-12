@@ -62,7 +62,7 @@ Também é possível executar o comando abaixo pelo Query Tool do pgAdmin ou pel
 CREATE DATABASE estuda;
 ```
 
-**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; e a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`). O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
+**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); e a `V9` impede o `TRUNCATE` da auditoria. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
 
 ### 3. Configurar a senha do PostgreSQL
 

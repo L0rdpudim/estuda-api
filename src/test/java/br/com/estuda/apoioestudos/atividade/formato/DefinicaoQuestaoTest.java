@@ -64,6 +64,10 @@ class DefinicaoQuestaoTest {
         assertThat(d.formato()).isEqualTo(FormatoQuestao.INTERATIVA);
         assertThatThrownBy(() -> new Deslizante("Ângulo", BigDecimal.ZERO, BigDecimal.TEN, BigDecimal.ONE, null,
             new BigDecimal("11"), null)).hasMessageContaining("entre o mínimo e o máximo");
+        assertThatThrownBy(() -> new Deslizante("Ângulo", BigDecimal.ZERO, BigDecimal.TEN, new BigDecimal("2"), null,
+            new BigDecimal("5"), null)).hasMessageContaining("não é alcançável");
+        assertThat(new Deslizante("Ângulo", BigDecimal.ZERO, BigDecimal.TEN, new BigDecimal("2"), null,
+            new BigDecimal("5"), BigDecimal.ONE).esperado()).isEqualByComparingTo("5");
         assertThat(new SelecaoMultipla(List.of("2", "3", "4"), List.of(2, 1, 2)).corretas()).containsExactly(1, 2);
         assertThatThrownBy(() -> new SelecaoMultipla(List.of("2", "3"), List.of(3))).hasMessageContaining("1 a 2");
         assertThatThrownBy(() -> new SelecaoMultipla(List.of("2", "3"), List.of())).hasMessageContaining("pelo menos uma");
