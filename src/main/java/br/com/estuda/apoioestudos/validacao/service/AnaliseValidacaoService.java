@@ -23,7 +23,7 @@ import br.com.estuda.apoioestudos.usuario.entity.Usuario;
 import br.com.estuda.apoioestudos.usuario.repository.UsuarioRepository;
 import br.com.estuda.apoioestudos.validacao.dto.RecusaRequest;
 import br.com.estuda.apoioestudos.validacao.dto.SolicitacaoAnaliseResponse;
-import br.com.estuda.apoioestudos.validacao.entity.DocumentoValidacao;
+import br.com.estuda.apoioestudos.validacao.dto.DocumentoValidacaoResponse;
 import br.com.estuda.apoioestudos.validacao.entity.SituacaoSolicitacao;
 import br.com.estuda.apoioestudos.validacao.entity.SolicitacaoValidacao;
 import br.com.estuda.apoioestudos.validacao.repository.DocumentoValidacaoRepository;
@@ -64,9 +64,8 @@ public class AnaliseValidacaoService {
         var lista = solicitacoes.findBySituacaoOrderByEnviadaEmAsc(situacao, Limit.of(100));
         Map<Long, Usuario> professores = usuarios.findAllById(lista.stream().map(SolicitacaoValidacao::getProfessorId)
             .distinct().toList()).stream().collect(Collectors.toMap(Usuario::getId, Function.identity()));
-        var porSolicitacao = documentos.findBySolicitacaoIdInOrderById(
-            lista.stream().map(SolicitacaoValidacao::getId).toList()).stream()
-            .collect(Collectors.groupingBy(DocumentoValidacao::getSolicitacaoId));
+        var porSolicitacao = documentos.metadados(lista.stream().map(SolicitacaoValidacao::getId).toList())
+            .stream().collect(Collectors.groupingBy(DocumentoValidacaoResponse::solicitacaoId));
         return lista.stream().map(s -> SolicitacaoAnaliseResponse.de(s, professores.get(s.getProfessorId()),
             porSolicitacao.getOrDefault(s.getId(), List.of()))).toList();
     }
@@ -128,13 +127,12 @@ public class AnaliseValidacaoService {
         var professor = professor(solicitacao);
         professor.getPerfil().atualizarStatusValidacaoProfessor(status);
         auditoria.save(new RegistroAuditoria(solicitacao.getAnalisadaPor(), acao, solicitacao.getId(), detalhe));
-        return SolicitacaoAnaliseResponse.de(solicitacao, professor,
-            documentos.findBySolicitacaoIdOrderById(solicitacao.getId()));
+        return SolicitacaoAnaliseResponse.de(solicitacao, professor, documentos.metadados(List.of(solicitacao.getId())));
     }
 
     private SolicitacaoAnaliseResponse resposta(SolicitacaoValidacao solicitacao) {
         return SolicitacaoAnaliseResponse.de(solicitacao, professor(solicitacao),
-            documentos.findBySolicitacaoIdOrderById(solicitacao.getId()));
+            documentos.metadados(List.of(solicitacao.getId())));
     }
 
     private Usuario professor(SolicitacaoValidacao solicitacao) {
