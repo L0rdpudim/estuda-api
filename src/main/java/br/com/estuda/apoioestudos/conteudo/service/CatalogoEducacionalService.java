@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.estuda.apoioestudos.common.RecursoNaoEncontradoException;
 import br.com.estuda.apoioestudos.conteudo.dto.AnoEscolarResponse;
 import br.com.estuda.apoioestudos.conteudo.dto.AulaConteudoResponse;
 import br.com.estuda.apoioestudos.conteudo.dto.AulaResponse;
@@ -70,7 +71,7 @@ public class CatalogoEducacionalService {
     /** Rascunhos respondem 404, sem revelar que a aula existe (RN-037). */
     public AulaConteudoResponse consultarAula(Long aulaId) {
         var aula = aulas.findWithMateriaisByIdAndSituacao(aulaId, PUBLICADO)
-            .orElseThrow(() -> new CatalogoNaoEncontradoException("Aula não encontrada."));
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Aula não encontrada."));
         return new AulaConteudoResponse(
             aula.getId(), aula.getTitulo(), aula.getDescricao(), aula.getOrdem(),
             aula.getDisciplina().getId(),
@@ -78,6 +79,19 @@ public class CatalogoEducacionalService {
                 .map(m -> new MaterialDidaticoResponse(
                     m.getId(), m.getTipo(), m.getTitulo(), m.getConteudo(), m.getUrl(), m.getOrdem()))
                 .toList());
+    }
+
+    /** Para outros módulos (atividades): 404 se a aula não existir ou não estiver publicada. */
+    public void exigirAulaPublicada(Long aulaId) {
+        if (!aulas.existsByIdAndSituacao(aulaId, PUBLICADO)) {
+            throw new RecursoNaoEncontradoException("Aula não encontrada.");
+        }
+    }
+
+    public void exigirDisciplina(Long disciplinaId) {
+        if (!disciplinas.existsById(disciplinaId)) {
+            throw new RecursoNaoEncontradoException("Disciplina não encontrada.");
+        }
     }
 
     /**
@@ -88,7 +102,7 @@ public class CatalogoEducacionalService {
         List<T> filhos, JpaRepository<?, Long> pais, Long paiId, String mensagem
     ) {
         if (filhos.isEmpty() && !pais.existsById(paiId)) {
-            throw new CatalogoNaoEncontradoException(mensagem);
+            throw new RecursoNaoEncontradoException(mensagem);
         }
         return filhos;
     }

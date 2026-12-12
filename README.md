@@ -224,6 +224,27 @@ No terminal em que o Spring Boot está sendo executado, pressione **Ctrl + C**. 
 
 Para iniciar novamente, execute o comando `spring-boot:run` indicado acima.
 
+## Atividades: questões e verificação de respostas
+
+As atividades **exigem login** (RN-037): sem token, a resposta é `401`. Só aparecem questões publicadas de aulas publicadas; o resto responde `404`. As questões chegam **sem gabarito e sem explicação**; os dois só aparecem no resultado da verificação, que é calculado no backend (RN-025, RN-026).
+
+| Método | Endpoint | Finalidade |
+|---|---|---|
+| `GET` | `/api/v1/aulas/{aulaId}/questoes` | Questões fixas da aula, na ordem |
+| `GET` | `/api/v1/disciplinas/{disciplinaId}/pratica?quantidade=10` | Sorteia de 1 a 20 questões de prática, sem repetição |
+| `POST` | `/api/v1/questoes/{questaoId}/verificacao` | Corrige a resposta enviada |
+
+O corpo da verificação depende do formato (o que faltar conta como errado):
+
+```jsonc
+{"alternativa": "B"}                       // múltipla escolha
+{"resposta": true}                         // verdadeiro ou falso
+{"campos": {"c1": "12,5", "c2": "ferro"}}  // tabela; deslizante usa {"campos": {"valor": "45"}}
+{"opcoesMarcadas": [1, 3]}                 // seleção múltipla (posições a partir de 1)
+```
+
+Resultado: `correta` (todos os campos certos), `nota` (fração de acertos), `acertos`, `total`, `campos` (certo ou errado por campo), `gabarito` e `explicacao`. Números aceitam vírgula ou ponto, com a tolerância cadastrada; textos ignoram maiúsculas, acentos e espaços extras. Qualquer nota enviada pelo frontend é ignorada. Por enquanto nada é gravado: o registro das tentativas vem na #011.
+
 ## Contas de administração
 
 A equipe de administração (RN-036) é um perfil interno: **não existe endpoint** para criá-lo, ele não pode ser escolhido no cadastro público e suas contas não entram pela API pública (login e token são recusados como credenciais inválidas). A equipe entra só pela instância administrativa, descrita abaixo.

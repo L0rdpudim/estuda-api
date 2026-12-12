@@ -1,13 +1,26 @@
 package br.com.estuda.apoioestudos.atividade.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import br.com.estuda.apoioestudos.atividade.entity.Questao;
+import br.com.estuda.apoioestudos.conteudo.entity.SituacaoPublicacao;
 
 public interface QuestaoRepository extends JpaRepository<Questao, Long> {
 
     /** Questões fixas de uma aula, na ordem de exibição (RN-022). */
-    List<Questao> findByAulaIdOrderByOrdemAsc(Long aulaId);
+    List<Questao> findByAulaIdAndSituacaoOrderByOrdemAsc(Long aulaId, SituacaoPublicacao situacao);
+
+    Optional<Questao> findByIdAndSituacao(Long id, SituacaoPublicacao situacao);
+
+    /** Sorteio sem repetição entre as questões publicadas de prática da disciplina (RN-022). */
+    @Query(value = """
+        SELECT * FROM tb_questao
+        WHERE disciplina_id = :disciplinaId AND uso = 'PRATICA' AND situacao = 'PUBLICADO'
+        ORDER BY random() LIMIT :quantidade
+        """, nativeQuery = true)
+    List<Questao> sortearPratica(Long disciplinaId, int quantidade);
 }

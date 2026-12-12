@@ -6,6 +6,7 @@ import static br.com.estuda.apoioestudos.atividade.formato.Validacao.textos;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -70,6 +71,19 @@ public record Tabela(
         return FormatoQuestao.TABELA;
     }
 
+    /** Cada campo na própria posição (D5), na ordem em que aparece na grade. */
+    @Override
+    public Correcao corrigir(Resposta resposta) {
+        var campos = new LinkedHashMap<String, Boolean>();
+        var gabarito = new LinkedHashMap<String, Object>();
+        linhas.stream().flatMap(List::stream).map(Celula::campo).filter(c -> c != null).forEach(campo -> {
+            ValorEsperado esperado = esperados.get(campo);
+            campos.put(campo, esperado.confere(resposta.campos().get(campo)));
+            gabarito.put(campo, esperado.exibir());
+        });
+        return new Correcao(campos, gabarito);
+    }
+
     /** Número com tolerância absoluta (D3, padrão 0) ou lista de textos aceitos (D4). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ValorEsperado(BigDecimal valor, BigDecimal tolerancia, List<String> aceitas) {
@@ -91,6 +105,18 @@ public record Tabela(
 
         public static ValorEsperado texto(String... aceitas) {
             return new ValorEsperado(null, null, List.of(aceitas));
+        }
+
+        boolean confere(String digitado) {
+            if (valor != null) {
+                return Validacao.numeroConfere(digitado, valor, tolerancia);
+            }
+            return digitado != null && aceitas.stream()
+                .anyMatch(a -> Validacao.normalizar(a).equals(Validacao.normalizar(digitado)));
+        }
+
+        String exibir() {
+            return valor != null ? valor.toPlainString() : aceitas.getFirst();
         }
 
         void exigirTipo(TipoCampo tipo, String campo) {

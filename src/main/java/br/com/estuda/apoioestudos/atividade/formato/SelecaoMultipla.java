@@ -3,7 +3,10 @@ package br.com.estuda.apoioestudos.atividade.formato;
 import static br.com.estuda.apoioestudos.atividade.formato.Validacao.exigir;
 import static br.com.estuda.apoioestudos.atividade.formato.Validacao.textos;
 
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonView;
 
@@ -20,5 +23,16 @@ public record SelecaoMultipla(
         exigir(corretas.stream().allMatch(p -> p != null && p >= 1 && p <= total),
             "As opções corretas são posições de 1 a " + total + ".");
         corretas = corretas.stream().distinct().sorted().toList();
+    }
+
+    /** Cada opção é um campo: certo se marcou uma correta ou deixou de marcar uma errada (D2). */
+    @Override
+    public Correcao corrigir(Resposta resposta) {
+        var marcadas = new HashSet<>(resposta.opcoesMarcadas());
+        var campos = new LinkedHashMap<String, Boolean>();
+        for (int posicao = 1; posicao <= opcoes.size(); posicao++) {
+            campos.put(String.valueOf(posicao), corretas.contains(posicao) == marcadas.contains(posicao));
+        }
+        return new Correcao(campos, Map.of("corretas", corretas));
     }
 }

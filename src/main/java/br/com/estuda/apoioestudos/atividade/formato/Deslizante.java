@@ -4,6 +4,7 @@ import static br.com.estuda.apoioestudos.atividade.formato.Validacao.exigir;
 import static br.com.estuda.apoioestudos.atividade.formato.Validacao.numero;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonView;
 
@@ -31,5 +32,12 @@ public record Deslizante(
         BigDecimal resto = esperado.subtract(minimo).remainder(passo);
         exigir(resto.min(passo.subtract(resto)).compareTo(tolerancia) <= 0,
             "O valor esperado não é alcançável com esse passo: ajuste o passo ou a tolerância.");
+    }
+
+    @Override
+    public Correcao corrigir(Resposta resposta) {
+        return new Correcao(
+            Map.of("valor", Validacao.numeroConfere(resposta.campos().get("valor"), esperado, tolerancia)),
+            Map.of("valor", esperado.toPlainString()));
     }
 }

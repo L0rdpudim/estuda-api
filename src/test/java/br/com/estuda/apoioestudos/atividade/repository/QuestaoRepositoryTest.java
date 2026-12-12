@@ -23,6 +23,7 @@ import br.com.estuda.apoioestudos.atividade.formato.MultiplaEscolha;
 import br.com.estuda.apoioestudos.atividade.formato.VerdadeiroFalso;
 import br.com.estuda.apoioestudos.conteudo.entity.Aula;
 import br.com.estuda.apoioestudos.conteudo.entity.EtapaEnsino;
+import br.com.estuda.apoioestudos.conteudo.entity.SituacaoPublicacao;
 import br.com.estuda.apoioestudos.conteudo.repository.EtapaEnsinoRepository;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -72,7 +73,7 @@ class QuestaoRepositoryTest {
         em.flush();
         em.clear();
 
-        var daAula = questoes.findByAulaIdOrderByOrdemAsc(aula.getId());
+        var daAula = questoes.findByAulaIdAndSituacaoOrderByOrdemAsc(aula.getId(), SituacaoPublicacao.RASCUNHO);
         assertThat(daAula).extracting(Questao::getOrdem).containsExactly(1, 2);
         assertThat(daAula.get(1).definicao()).isEqualTo(multipla);
         var todas = questoes.findAll();

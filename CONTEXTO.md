@@ -336,7 +336,11 @@ O módulo está em:
 - **`Questao`:** criada por `deAula` (fixa e ordenada; só múltipla escolha ou verdadeiro ou falso), `dePratica` (banco sorteável) ou `doEnem` (com `ProvaEnem` e disciplina). Nasce como rascunho e tem `publicar()`, como as aulas.
 - **`QuestaoResponse`:** o que o estudante vê antes de responder: id, formato, enunciado e estrutura. Sem gabarito e sem explicação.
 - **Banco (V8):** restrições repetem as regras principais (formato de questão de aula, ENEM com prova, JSON como objeto) e as chaves estrangeiras não têm cascata, para não perder questões usadas em tentativas.
-- Ainda não há endpoints: a disponibilização e a correção são da #010. As regras completas estão na documentação interna (nota "Formatos de questão e correção").
+- **Correção (`corrigir`):** cada record de formato corrige uma `Resposta` e devolve uma `Correcao` (certo/errado por campo, gabarito a exibir, `acertos`, `total`, `correta` e `nota` com duas casas). Números aceitam vírgula ou ponto e usam a tolerância cadastrada; textos são comparados sem maiúsculas, acentos e espaços extras (`Validacao`).
+- **`AtividadeService`:** questões fixas da aula publicada, sorteio de prática (`ORDER BY random()`, de 1 a 20, sem repetição) e verificação. Só conteúdo publicado; questão de aula em rascunho responde 404. Ainda não grava tentativas (#011).
+- **`AtividadeController`** (`@Profile("!admin")`): `GET /api/v1/aulas/{id}/questoes`, `GET /api/v1/disciplinas/{id}/pratica` e `POST /api/v1/questoes/{id}/verificacao`, todos autenticados pela regra `anyRequest().authenticated()` da cadeia pública.
+- **`RecursoNaoEncontradoException`** (em `common`, antiga `CatalogoNaoEncontradoException`): 404 do catálogo e das atividades. O catálogo oferece `exigirAulaPublicada` e `exigirDisciplina` para outros módulos, sem expor os repositories.
+- As regras completas estão na documentação interna (nota "Formatos de questão e correção").
 
 ## Tratamento de erros
 
