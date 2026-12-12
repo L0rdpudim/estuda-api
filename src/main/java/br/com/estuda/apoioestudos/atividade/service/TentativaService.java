@@ -28,10 +28,8 @@ import br.com.estuda.apoioestudos.atividade.formato.Resposta;
 import br.com.estuda.apoioestudos.atividade.repository.QuestaoRepository;
 import br.com.estuda.apoioestudos.atividade.repository.RespostaTentativaRepository;
 import br.com.estuda.apoioestudos.atividade.repository.TentativaRepository;
-import br.com.estuda.apoioestudos.common.AcaoNaoPermitidaException;
 import br.com.estuda.apoioestudos.common.ConflitoException;
 import br.com.estuda.apoioestudos.common.RecursoNaoEncontradoException;
-import br.com.estuda.apoioestudos.usuario.entity.TipoPerfil;
 import br.com.estuda.apoioestudos.usuario.service.UsuarioAutenticado;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -139,9 +137,7 @@ public class TentativaService {
 
     /** Professores usam as atividades sem registro, então não têm tentativas, histórico nem progresso (RN-039). */
     static void exigirEstudante(UsuarioAutenticado usuario) {
-        if (usuario.tipoPerfil() != TipoPerfil.ESTUDANTE) {
-            throw new AcaoNaoPermitidaException("Professores usam as atividades sem registro de tentativas.");
-        }
+        usuario.exigirEstudante("Professores usam as atividades sem registro de tentativas.");
     }
 
     /** Só a tentativa do próprio estudante (a de outro responde 404) e ainda aberta (senão 409). */

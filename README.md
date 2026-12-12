@@ -1,10 +1,78 @@
-# Estuda — Backend API
+# Estuda
 
-O **Estuda** é uma plataforma web de apoio ao ensino e à aprendizagem. Este repositório contém o backend da aplicação, desenvolvido em **Java 21** e **Spring Boot**, responsável por disponibilizar a API, aplicar regras de negócio e acessar os dados armazenados.
+**Plataforma gratuita de apoio aos estudos para o ensino fundamental e médio:** o estudante encontra a aula do seu ano, aprende com teoria e simulações, pratica com questões corrigidas na hora e acompanha o próprio progresso, inclusive na preparação para o ENEM.
 
-A plataforma organiza conteúdos e atividades por etapa de ensino, ano escolar, disciplina e aula. O estudante poderá estudar os materiais, responder questões, acompanhar seu desempenho e acessar atividades de preparação para o ENEM. Professores com perfil validado poderão contribuir com conteúdos, sujeitos à revisão da equipe responsável.
+![Java 21](https://img.shields.io/badge/Java-21-blue) ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4.1-brightgreen) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791) ![Testes](https://img.shields.io/badge/testes-111%20API%20%2B%208%20navegador-success)
 
-> **Estado do projeto:** o backend está em desenvolvimento. A API possui cadastro e autenticação por token Bearer, persistência de contas/perfis e autorização baseada no perfil. As demais funcionalidades de ensino ainda serão implementadas.
+## Por que o Estuda existe
+
+O material de estudo costuma estar espalhado (PDFs, vídeos, listas soltas), e quem estuda sozinho não sabe se acertou nem o quanto avançou. O Estuda junta, num só lugar e organizado pelo ano escolar, a aula, a prática com correção imediata e o registro do que já foi feito. Professores validados poderão contribuir com conteúdo, revisado pela equipe antes de ser publicado.
+
+## O que já funciona
+
+| Para quem | Funcionalidade | Situação |
+|---|---|---|
+| Visitante | Catálogo público por etapa → ano → disciplina → aula, com teoria e simulações | ✅ |
+| Estudante | Cadastro e login; questionário de personalização (opcional, atualizável) | ✅ |
+| Estudante | Questões fixas da aula e prática sorteada, em 5 formatos, corrigidas pela API (o gabarito nunca vai ao navegador antes da verificação) | ✅ |
+| Estudante | Tentativas guardadas sem apagar as anteriores; progresso por disciplina e taxa de acerto | ✅ |
+| Estudante | ENEM: prova completa, por disciplina ou sorteio, com resultados separados | ✅ na API |
+| Professor | Envio da comprovação docente (documentos cifrados, apagados 30 dias após a decisão) | ✅ |
+| Equipe | Instância administrativa isolada: validação de professores e auditoria | ✅ |
+| Todos | Site integrado à API (pasta [`web`](web/README.md)) | ✅ local · publicação no GitHub Pages em preparo |
+
+Próximos passos em [Melhorias futuras](#melhorias-futuras).
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    S["Site (HTML, CSS e JS)<br/>GitHub Pages"] -- "JSON + token Bearer<br/>CORS só para o site" --> P["API pública<br/>Spring Boot · porta 8080"]
+    P -- "usuário restrito<br/>estuda_publico" --> DB[("PostgreSQL<br/>Flyway V1–V14")]
+    A["Instância administrativa<br/>só rede interna · porta 8081"] -- "usuário restrito<br/>estuda_admin" --> DB
+```
+
+1. O visitante navega pelo catálogo sem conta; ao entrar, o estudante responde (ou pula) o questionário de preferências.
+2. Na aula, ele responde e pede a verificação: a API corrige com o gabarito guardado no banco e devolve o resultado e a explicação.
+3. Ao finalizar, a tentativa é gravada e o progresso da disciplina é recalculado no servidor.
+
+**Segurança desde o início:** tokens JWT de curta duração, senhas com BCrypt, permissões por perfil checadas a cada requisição, usuários de banco com o mínimo de acesso, documentos docentes cifrados (AES-256 + RSA), auditoria administrativa imutável e site sem `innerHTML` para dados da API, com CSP.
+
+## Demonstração rápida
+
+Pré-requisitos: JDK 21, PostgreSQL com o banco `estuda` criado e Node.js 22 (detalhes em [Pré-requisitos](#pré-requisitos)).
+
+```powershell
+$env:DB_PASSWORD = "SUA_SENHA_DO_POSTGRES"
+.\mvnw.cmd spring-boot:run
+```
+
+Em outro terminal:
+
+```powershell
+cd web; npm run dev
+```
+
+Abra `http://localhost:5500`, entre em **Ensino Médio → 3º ano → Física → Lentes**, crie uma conta de estudante e faça a atividade da aula: a correção e o progresso vêm da API. O conteúdo inicial (3 aulas com questões) é carregado automaticamente na primeira execução.
+
+## Melhorias futuras
+
+| Próximo passo | O que entrega |
+|---|---|
+| Publicação | API em servidor com HTTPS e site no GitHub Pages (CSP por `<meta>`, `config.js` de produção, workflow de publicação) |
+| Recomendações básicas (#018) | Sugerir aulas a partir das disciplinas, metodologias e interesse no ENEM do questionário |
+| Trilhas de estudo (#019) | Sequência de aulas pelo ano escolar e pelas preferências |
+| Área do professor (#020 a #022) | Cadastro de conteúdo, sugestões revisadas pela equipe e créditos de autoria |
+| ENEM no site | Telas para as provas e o sorteio que a API já oferece |
+| Painel de acompanhamento (#023) | Evolução do estudante ao longo do tempo |
+| Operação (#025, #027) | Metas mensuráveis de desempenho e disponibilidade; acesso administrativo reforçado (2º fator) |
+| Recomendações adaptativas | Trilha que se ajusta pelo desempenho (RN-021, fora do MVP) |
+
+## Sumário técnico
+
+- [Tecnologias](#tecnologias) · [Pré-requisitos](#pré-requisitos) · [Banco de dados](#como-configurar-o-banco-de-dados) · [Executar](#como-executar-a-aplicação)
+- API: [Autenticação](#cadastro-autenticação-e-permissões) · [Catálogo](#catálogo-educacional) · [Atividades](#atividades-questões-e-verificação-de-respostas) · [Questionário](#questionário-de-personalização) · [Administração](#instância-administrativa)
+- [Site](#site-pasta-web) · [Testes](#testes-e-build) · [Organização do código](#como-o-backend-está-organizado) · [Regras de negócio](#regras-de-negócio)
 
 ## Tecnologias
 
@@ -17,6 +85,7 @@ A plataforma organiza conteúdos e atividades por etapa de ensino, ano escolar, 
 - **PostgreSQL** — único SGBD utilizado pela aplicação e pelos testes automatizados.
 - **Flyway** — controle de versões e execução de alterações no banco (migrations).
 - **Maven Wrapper** — execução dos comandos Maven sem exigir uma instalação global do Maven.
+- **Site:** HTML, CSS e JavaScript puros (sem framework); testes de ponta a ponta com **Playwright** (Node.js 22).
 
 ## Pré-requisitos
 
@@ -398,13 +467,26 @@ O teste `DatabaseConnectionTest` verifica se a conexão está ativa e confirma q
 
 ## Como o backend está organizado
 
-O backend está sendo organizado em módulos e camadas. Cada módulo (`status`, `usuario`, `conteudo`) tem seus próprios pacotes `controller`, `dto`, `service` e, quando acessa dados, `repository` e `entity`. Classes transversais ficam em `config` (segurança) e `common` (tratamento global de erros). O módulo `usuario` contém cadastro/autenticação, entidades, repositório, services e DTOs. O módulo `conteudo` contém entidades, repositórios, DTOs, service transacional e controller para o catálogo educacional: etapa de ensino → ano escolar → disciplina → aula → materiais didáticos.
+Um pacote por módulo, cada um com `controller`, `dto`, `service` e, quando acessa dados, `repository` e `entity`. Fluxo: **requisição HTTP → Controller → Service → Repository → PostgreSQL**.
 
-O fluxo previsto para operações que acessam dados é: **requisição HTTP → Controller → Service → Repository → banco de dados**. A organização detalhada dos pacotes, as responsabilidades e as convenções de desenvolvimento ficam na documentação interna da equipe (nota "Arquitetura em camadas", no vault do Obsidian).
+| Módulo | Responsabilidade |
+|---|---|
+| `usuario` | Cadastro, login, tokens e perfis |
+| `conteudo` | Catálogo: etapa → ano → disciplina → aula → materiais |
+| `atividade` | Questões, correção, tentativas, progresso e ENEM |
+| `personalizacao` | Questionário de preferências do estudante |
+| `validacao` | Comprovação docente com documentos cifrados |
+| `administracao` | Contas da equipe, login administrativo e auditoria |
+| `config`, `common`, `status` | Segurança e CORS, tratamento de erros, saúde da API |
+
+As decisões de arquitetura e o detalhamento ficam na documentação interna da equipe (vault do Obsidian).
 
 ## Regras de negócio
 
-As regras abaixo representam o comportamento definido para a plataforma. Elas devem orientar a implementação do backend e dos testes. O modelo, a persistência e as operações de cadastro/autenticação das regras RN-001, RN-002 e RN-004 estão implementados. A estrutura hierárquica de catálogo da RN-005 também está implementada; a validação administrativa de professores, publicação e gerenciamento de conteúdos e as funcionalidades das demais regras ainda serão implementadas.
+Regras definidas para a plataforma. Já estão implementadas as de contas e perfis (RN-001 a RN-004, RN-036), catálogo (RN-005, RN-006), validação docente (RN-012 a RN-016), questionário (RN-017 a RN-019), atividades e correção (RN-022 a RN-028), ENEM (RN-029 a RN-032) e progresso (RN-033 a RN-035). As de contribuição de professores (RN-007 a RN-011) e recomendações (RN-020, RN-021) estão nas [melhorias futuras](#melhorias-futuras).
+
+<details>
+<summary>Ver todas as regras</summary>
 
 ### Usuários, perfis e permissões
 
@@ -462,6 +544,8 @@ As regras abaixo representam o comportamento definido para a plataforma. Elas de
 - **RN-033 — Progresso:** o progresso deverá considerar as atividades concluídas e os resultados registrados no servidor. O estudante poderá consultar seu progresso a qualquer momento após autenticar-se.
 - **RN-034 — Histórico:** o histórico deverá preservar tentativas anteriores, mesmo quando o estudante refizer a mesma atividade.
 - **RN-035 — Dados gerais:** a fórmula de progresso e os indicadores exibidos (por exemplo, melhor resultado, última tentativa, média ou taxa de acerto) deverão ser definidos antes de serem implementados.
+
+</details>
 
 ## Links do projeto
 

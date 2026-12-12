@@ -1394,19 +1394,4 @@ function bindCriticalActivity(container) {
   draw();
 }
 
-function parseNumericInput(value) {
-  const normalized = String(value ?? "").trim().replace(/\s/g, "").replace(",", ".");
-  if (!normalized) return NaN;
-  return Number(normalized);
-}
-function showExerciseFeedback(element, isCorrect, heading, message) {
-  if (isCorrect) playCorrectSound();
-  element.className = `answer-feedback visible ${isCorrect ? "feedback-correct" : "feedback-incorrect"}`;
-  const title = document.createElement("strong");
-  title.textContent = heading;
-  const body = document.createElement("p");
-  body.innerHTML = message;
-  element.replaceChildren(title, body);
-  element.hidden = false;
-}
 
