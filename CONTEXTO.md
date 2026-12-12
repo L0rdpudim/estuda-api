@@ -325,6 +325,19 @@ O módulo está em:
 - **`CriarAdministradorRunner`:** comando interno, ativo só no perfil `criar-admin`, que roda sem servidor web (`application-criar-admin.properties`), lê nome e e-mail de `ADMIN_NOME`/`ADMIN_EMAIL` e a senha do terminal (ou de `ADMIN_SENHA`), e encerra. Como não há servidor web nesse perfil, o `SecurityFilterChain` usa `@ConditionalOnWebApplication`.
 - **Auditoria (`RegistroAuditoria`):** responsável (nulo quando é script), ação, alvo, detalhe e data. A entidade é `@Immutable`, o repositório só oferece inclusão e consulta, e um gatilho no banco recusa `UPDATE` e `DELETE`.
 
+## Módulo de atividades (questões e gabaritos)
+
+O módulo está em:
+
+`src/main/java/br/com/estuda/apoioestudos/atividade/`
+
+- **Formatos (`atividade.formato`):** `DefinicaoQuestao` é uma interface selada com um record por formato: `MultiplaEscolha` (3 a 5 alternativas, uma correta), `VerdadeiroFalso` (questões de duas opções), `Tabela` (células fixas e campos `NUMERO`/`TEXTO`, com valor esperado, tolerância ou respostas aceitas por campo) e `Interativa` (`Deslizante` e `SelecaoMultipla`). Cada record valida tudo no construtor, então uma definição incoerente não é criada nem lida do banco.
+- **Estrutura × gabarito:** cada componente dos records é marcado com `@JsonView` (`Estrutura` ou `Gabarito`). A `Questao` grava as duas visões em colunas JSONB separadas e só remonta a definição completa em `definicao()`, para a correção. Não existe getter do gabarito.
+- **`Questao`:** criada por `deAula` (fixa e ordenada; só múltipla escolha ou verdadeiro ou falso), `dePratica` (banco sorteável) ou `doEnem` (com `ProvaEnem` e disciplina). Nasce como rascunho e tem `publicar()`, como as aulas.
+- **`QuestaoResponse`:** o que o estudante vê antes de responder: id, formato, enunciado e estrutura. Sem gabarito e sem explicação.
+- **Banco (V8):** restrições repetem as regras principais (formato de questão de aula, ENEM com prova, JSON como objeto) e as chaves estrangeiras não têm cascata, para não perder questões usadas em tentativas.
+- Ainda não há endpoints: a disponibilização e a correção são da #010. As regras completas estão na documentação interna (nota "Formatos de questão e correção").
+
 ## Tratamento de erros
 
 O tratamento global está em:
@@ -385,6 +398,7 @@ Principais arquivos:
 - `V5__remover_tb_teste_conexao.sql` (remove a tabela usada só para validar o Flyway)
 - `V6__url_material_somente_http.sql` (URLs de materiais apenas `http`/`https`, contra XSS)
 - `V7__perfil_administracao_e_auditoria.sql` (perfil `ADMINISTRACAO` e auditoria administrativa imutável)
+- `V8__questoes_e_gabaritos.sql` (questões de aula, prática e ENEM; estrutura e gabarito em JSONB separados)
 
 A migration `V3` cria as tabelas:
 
