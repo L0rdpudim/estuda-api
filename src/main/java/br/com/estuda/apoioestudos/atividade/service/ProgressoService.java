@@ -1,6 +1,7 @@
 package br.com.estuda.apoioestudos.atividade.service;
 
 import static br.com.estuda.apoioestudos.atividade.entity.TipoAtividade.AULA;
+import static br.com.estuda.apoioestudos.atividade.entity.TipoAtividade.ENEM;
 import static br.com.estuda.apoioestudos.atividade.entity.TipoAtividade.PRATICA;
 import static br.com.estuda.apoioestudos.conteudo.entity.SituacaoPublicacao.PUBLICADO;
 
@@ -18,10 +19,12 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.estuda.apoioestudos.atividade.dto.ProgressoEnemResponse;
 import br.com.estuda.apoioestudos.atividade.dto.ProgressoResponse;
 import br.com.estuda.apoioestudos.atividade.entity.TipoAtividade;
 import br.com.estuda.apoioestudos.atividade.repository.AulaComQuestoes;
 import br.com.estuda.apoioestudos.atividade.repository.DesempenhoTentativa;
+import br.com.estuda.apoioestudos.atividade.repository.ProvaEnemRepository;
 import br.com.estuda.apoioestudos.atividade.repository.QuestaoRepository;
 import br.com.estuda.apoioestudos.atividade.repository.TentativaRepository;
 import br.com.estuda.apoioestudos.common.RecursoNaoEncontradoException;
@@ -30,8 +33,8 @@ import br.com.estuda.apoioestudos.usuario.service.UsuarioAutenticado;
 
 /**
  * Indicadores de progresso (#012, RN-035, nota "Progresso e indicadores", P1 a P9). Calculados na
- * hora a partir das tentativas, que são imutáveis (P9). Só contam as finalizadas (P6) e o ENEM fica
- * de fora (P7). Progresso é avanço no conteúdo; taxa de acerto é desempenho: não se misturam.
+ * hora a partir das tentativas, que são imutáveis (P9). Só contam as finalizadas (P6), e o ENEM tem
+ * indicadores próprios (P7). Progresso é avanço no conteúdo; taxa de acerto é desempenho: não se misturam.
  */
 @Service
 @Transactional(readOnly = true)
@@ -43,19 +46,24 @@ public class ProgressoService {
 
     private final TentativaRepository tentativas;
     private final QuestaoRepository questoes;
+    private final ProvaEnemRepository provas;
     private final CatalogoEducacionalService catalogo;
 
-    public ProgressoService(TentativaRepository tentativas, QuestaoRepository questoes,
+    /** Aula e prática formam o bloco das disciplinas; o ENEM, o seu (P7). */
+    private static final List<TipoAtividade> AULA_E_PRATICA = List.of(AULA, PRATICA);
+
+    public ProgressoService(TentativaRepository tentativas, QuestaoRepository questoes, ProvaEnemRepository provas,
         CatalogoEducacionalService catalogo) {
         this.tentativas = tentativas;
         this.questoes = questoes;
+        this.provas = provas;
         this.catalogo = catalogo;
     }
 
     /** Visão geral: cada disciplina estudada, da atividade mais recente para a mais antiga. */
     public ProgressoResponse geral(UsuarioAutenticado usuario) {
         TentativaService.exigirEstudante(usuario);
-        var finalizadas = finalizadas(tentativas.desempenho(usuario.id(), null));
+        var finalizadas = finalizadas(tentativas.desempenho(usuario.id(), null, AULA_E_PRATICA));
         var porDisciplina = finalizadas.stream().collect(Collectors.groupingBy(DesempenhoTentativa::disciplinaId));
         var nomes = catalogo.nomesDasDisciplinas(porDisciplina.keySet());
         var aulas = aulasComQuestoes(porDisciplina.keySet());
@@ -73,12 +81,33 @@ public class ProgressoService {
         if (nome == null) {
             throw new RecursoNaoEncontradoException("Disciplina não encontrada.");
         }
-        var todas = tentativas.desempenho(usuario.id(), disciplinaId);
+        var todas = tentativas.desempenho(usuario.id(), disciplinaId, AULA_E_PRATICA);
         var aulas = questoes.aulasComQuestoes(List.of(disciplinaId), PUBLICADO);
         var porAula = todas.stream().filter(t -> t.tipo() == AULA)
             .collect(Collectors.groupingBy(DesempenhoTentativa::aulaId));
         return new ProgressoResponse.DaDisciplina(indicadores(disciplinaId, nome, finalizadas(todas), aulas),
             aulas.stream().map(a -> aula(a, porAula.getOrDefault(a.id(), List.of()))).toList());
+    }
+
+    /** ENEM (RN-032, P7): cada prova com questões publicadas e a taxa de acerto por disciplina. */
+    public ProgressoEnemResponse enem(UsuarioAutenticado usuario) {
+        TentativaService.exigirEstudante(usuario);
+        var todas = tentativas.desempenho(usuario.id(), null, List.of(ENEM));
+        var finalizadas = finalizadas(todas);
+        var aprendizado = doAprendizado(finalizadas);
+        var completas = todas.stream().filter(t -> t.provaEnemId() != null && t.disciplinaId() == null)
+            .collect(Collectors.groupingBy(DesempenhoTentativa::provaEnemId));
+        var porProva = provas.comQuestoes(PUBLICADO).stream().map(p -> {
+            var r = resultados(completas.getOrDefault(p.id(), List.of()));
+            return new ProgressoEnemResponse.Prova(p.id(), p.ano(), p.nome(), r.situacao(), r.primeiro(), r.melhor(),
+                r.ultimo(), r.tentativas());
+        }).toList();
+        var porDisciplina = aprendizado.isEmpty() ? List.<ProgressoEnemResponse.Disciplina>of()
+            : tentativas.porDisciplina(aprendizado.stream().map(DesempenhoTentativa::id).toList()).stream()
+                .map(d -> new ProgressoEnemResponse.Disciplina(d.getId(), d.getNome(), d.getQuestoes(),
+                    taxa(d.getSoma(), d.getQuestoes())))
+                .toList();
+        return new ProgressoEnemResponse(finalizadas.size(), taxa(aprendizado), porProva, porDisciplina);
     }
 
     private Map<Long, List<AulaComQuestoes>> aulasComQuestoes(Collection<Long> disciplinas) {
@@ -97,36 +126,46 @@ public class ProgressoService {
             finalizadas.stream().map(DesempenhoTentativa::finalizadaEm).max(Comparator.naturalOrder()).orElse(null));
     }
 
-    /** P1 e P5: concluída com qualquer tentativa finalizada; primeiro, melhor e último resultado. */
     private static ProgressoResponse.Aula aula(AulaComQuestoes aula, List<DesempenhoTentativa> daAula) {
-        var finalizadas = finalizadas(daAula).stream().sorted(ORDEM).toList();
+        var r = resultados(daAula);
+        return new ProgressoResponse.Aula(aula.id(), aula.titulo(), aula.ordem(), r.situacao(), r.primeiro(), r.melhor(),
+            r.ultimo(), r.tentativas());
+    }
+
+    private record Resultados(String situacao, BigDecimal primeiro, BigDecimal melhor, BigDecimal ultimo, int tentativas) {
+    }
+
+    /** P1 e P5 (aula ou prova): concluída com qualquer tentativa finalizada; primeiro, melhor e último resultado. */
+    private static Resultados resultados(List<DesempenhoTentativa> daAtividade) {
+        var finalizadas = finalizadas(daAtividade).stream().sorted(ORDEM).toList();
         if (finalizadas.isEmpty()) {
-            String situacao = daAula.isEmpty() ? "NAO_INICIADA" : "EM_ANDAMENTO";
-            return new ProgressoResponse.Aula(aula.id(), aula.titulo(), aula.ordem(), situacao, null, null, null, 0);
+            return new Resultados(daAtividade.isEmpty() ? "NAO_INICIADA" : "EM_ANDAMENTO", null, null, null, 0);
         }
-        return new ProgressoResponse.Aula(aula.id(), aula.titulo(), aula.ordem(), "CONCLUIDA",
-            finalizadas.getFirst().nota(),
+        return new Resultados("CONCLUIDA", finalizadas.getFirst().nota(),
             finalizadas.stream().map(DesempenhoTentativa::nota).max(Comparator.naturalOrder()).orElseThrow(),
             finalizadas.stream().max(Comparator.comparing(DesempenhoTentativa::finalizadaEm)).orElseThrow().nota(),
             finalizadas.size());
     }
 
     /**
-     * P4: o que mede o aprendizado é a primeira tentativa de cada aula (as questões são fixas e o
-     * gabarito aparece depois da verificação) e todas as práticas (as questões são sorteadas).
+     * P4: o que mede o aprendizado é a primeira tentativa das atividades de questões fixas (aula ou
+     * prova do ENEM, em que o gabarito aparece depois da verificação) e todas as de questões sorteadas.
      */
     private static List<DesempenhoTentativa> doAprendizado(List<DesempenhoTentativa> finalizadas) {
         BinaryOperator<DesempenhoTentativa> primeira = BinaryOperator.minBy(ORDEM);
-        var primeiras = finalizadas.stream().filter(t -> t.tipo() == AULA)
-            .collect(Collectors.toMap(DesempenhoTentativa::aulaId, t -> t, primeira)).values();
-        return Stream.concat(primeiras.stream(), doTipo(finalizadas, PRATICA).stream()).toList();
+        var primeiras = finalizadas.stream().filter(DesempenhoTentativa::questoesFixas)
+            .collect(Collectors.toMap(DesempenhoTentativa::atividade, t -> t, primeira)).values();
+        return Stream.concat(primeiras.stream(), finalizadas.stream().filter(t -> !t.questoesFixas())).toList();
     }
 
     /** Soma das notas das questões ÷ número de questões; as não verificadas valem 0 (D6). */
     private static BigDecimal taxa(List<DesempenhoTentativa> consideradas) {
-        int questoes = consideradas.stream().mapToInt(DesempenhoTentativa::total).sum();
-        return questoes == 0 ? null : consideradas.stream().map(DesempenhoTentativa::somaNotas)
-            .reduce(BigDecimal.ZERO, BigDecimal::add).divide(BigDecimal.valueOf(questoes), 2, RoundingMode.HALF_UP);
+        return taxa(consideradas.stream().map(DesempenhoTentativa::somaNotas).reduce(BigDecimal.ZERO, BigDecimal::add),
+            consideradas.stream().mapToInt(DesempenhoTentativa::total).sum());
+    }
+
+    private static BigDecimal taxa(BigDecimal somaNotas, long questoes) {
+        return questoes == 0 ? null : somaNotas.divide(BigDecimal.valueOf(questoes), 2, RoundingMode.HALF_UP);
     }
 
     /** Arredonda para baixo: 1,00 (100%) só com todas as aulas concluídas. */

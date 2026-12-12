@@ -122,11 +122,15 @@ public class Questao {
         return new Questao(UsoQuestao.PRATICA, disciplina, enunciado, explicacao, definicao);
     }
 
-    /** Questão do ENEM: sempre com prova/ano e disciplina (RN-023). */
-    public static Questao doEnem(ProvaEnem prova, Disciplina disciplina, String enunciado,
+    /** Questão do ENEM: sempre com prova/ano, número na prova e disciplina (RN-023, RN-029). */
+    public static Questao doEnem(ProvaEnem prova, int numero, Disciplina disciplina, String enunciado,
         String explicacao, DefinicaoQuestao definicao) {
+        if (numero < 1) {
+            throw new IllegalArgumentException("O número da questão na prova deve ser maior que zero.");
+        }
         Questao questao = new Questao(UsoQuestao.ENEM, disciplina, enunciado, explicacao, definicao);
         questao.provaEnem = Objects.requireNonNull(prova, "A prova do ENEM é obrigatória.");
+        questao.ordem = numero;
         return questao;
     }
 

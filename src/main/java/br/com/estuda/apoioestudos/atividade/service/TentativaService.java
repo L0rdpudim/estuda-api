@@ -47,14 +47,16 @@ public class TentativaService {
     static final int POR_PAGINA = 20;
 
     private final AtividadeService atividades;
+    private final EnemService enem;
     private final QuestaoRepository questoes;
     private final TentativaRepository tentativas;
     private final RespostaTentativaRepository respostas;
     private final JsonMapper json;
 
-    public TentativaService(AtividadeService atividades, QuestaoRepository questoes, TentativaRepository tentativas,
+    public TentativaService(AtividadeService atividades, EnemService enem, QuestaoRepository questoes, TentativaRepository tentativas,
         RespostaTentativaRepository respostas, JsonMapper json) {
         this.atividades = atividades;
+        this.enem = enem;
         this.questoes = questoes;
         this.tentativas = tentativas;
         this.respostas = respostas;
@@ -67,14 +69,20 @@ public class TentativaService {
             case AULA -> atividades.questoesPublicadasDaAula(exigir(pedido.aulaId(), "aulaId"));
             case PRATICA -> atividades.sortear(exigir(pedido.disciplinaId(), "disciplinaId"),
                 Objects.requireNonNullElse(pedido.quantidade(), AtividadeService.PADRAO_PRATICA));
-            case ENEM -> throw new IllegalArgumentException("As tentativas do ENEM chegam com a seção do ENEM.");
+            case ENEM -> pedido.provaEnemId() != null
+                ? enem.daProva(pedido.provaEnemId(), pedido.disciplinaId())
+                : enem.sortear(exigir(pedido.disciplinaId(), "provaEnemId ou disciplinaId"),
+                    Objects.requireNonNullElse(pedido.quantidade(), EnemService.PADRAO_SORTEIO));
         };
         if (apresentadas.isEmpty()) {
             throw new IllegalArgumentException("Não há questões disponíveis para esta atividade.");
         }
+        // A prova completa do ENEM mistura disciplinas: guarda só o filtro pedido (RN-031, RN-032).
+        boolean doEnem = pedido.tipo() == TipoAtividade.ENEM;
         Tentativa tentativa = tentativas.saveAndFlush(new Tentativa(usuario.id(), pedido.tipo(),
             pedido.tipo() == TipoAtividade.AULA ? pedido.aulaId() : null,
-            apresentadas.getFirst().getDisciplina().getId(),
+            doEnem ? pedido.disciplinaId() : apresentadas.getFirst().getDisciplina().getId(),
+            doEnem ? pedido.provaEnemId() : null,
             apresentadas.stream().map(Questao::getId).toList()));
         return new TentativaResponse(tentativa.getId(), tentativa.getTipo(), tentativa.getIniciadaEm(),
             apresentadas.stream().map(QuestaoResponse::de).toList());

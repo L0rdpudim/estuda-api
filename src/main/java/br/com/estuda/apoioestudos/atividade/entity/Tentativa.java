@@ -46,6 +46,9 @@ public class Tentativa {
     @Column(name = "disciplina_id", updatable = false)
     private Long disciplinaId;
 
+    @Column(name = "prova_enem_id", updatable = false)
+    private Long provaEnemId;
+
     @Column(name = "iniciada_em", nullable = false, updatable = false)
     private Instant iniciadaEm;
 
@@ -69,7 +72,8 @@ public class Tentativa {
 
     protected Tentativa() {}
 
-    public Tentativa(Long estudanteId, TipoAtividade tipo, Long aulaId, Long disciplinaId, List<Long> questoes) {
+    public Tentativa(Long estudanteId, TipoAtividade tipo, Long aulaId, Long disciplinaId, Long provaEnemId,
+        List<Long> questoes) {
         if (questoes == null || questoes.isEmpty()) {
             throw new IllegalArgumentException("Não há questões disponíveis para esta atividade.");
         }
@@ -77,6 +81,7 @@ public class Tentativa {
         this.tipo = Objects.requireNonNull(tipo);
         this.aulaId = aulaId;
         this.disciplinaId = disciplinaId;
+        this.provaEnemId = provaEnemId;
         this.questoes.addAll(questoes);
         this.iniciadaEm = Instant.now();
     }
@@ -104,6 +109,7 @@ public class Tentativa {
     public TipoAtividade getTipo() { return tipo; }
     public Long getAulaId() { return aulaId; }
     public Long getDisciplinaId() { return disciplinaId; }
+    public Long getProvaEnemId() { return provaEnemId; }
 
 
 

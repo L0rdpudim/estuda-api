@@ -62,7 +62,7 @@ Também é possível executar o comando abaixo pelo Query Tool do pgAdmin ou pel
 CREATE DATABASE estuda;
 ```
 
-**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); a `V9` impede o `TRUNCATE` da auditoria; e a `V10` cria as tentativas (`tb_tentativa`, `tb_tentativa_questao` e `tb_resposta_tentativa`), protegidas contra alteração e exclusão. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
+**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); a `V9` impede o `TRUNCATE` da auditoria; a `V10` cria as tentativas (`tb_tentativa`, `tb_tentativa_questao` e `tb_resposta_tentativa`), protegidas contra alteração e exclusão; e a `V11` exige o número de cada questão do ENEM na prova, sem repetir. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
 
 ### 3. Configurar a senha do PostgreSQL
 
@@ -240,6 +240,11 @@ As atividades **exigem login** (RN-037): sem token, a resposta é `401`. Só apa
 | `GET` | `/api/v1/tentativas/{id}` | Detalhe: cada questão com a resposta e a correção; as não verificadas vêm sem gabarito |
 | `GET` | `/api/v1/progresso` | Disciplinas estudadas, taxa de acerto geral e atividades realizadas |
 | `GET` | `/api/v1/progresso/disciplinas/{id}` | Progresso e taxas da disciplina e situação de cada aula (primeiro, melhor e último resultado) |
+| `GET` | `/api/v1/progresso/enem` | Indicadores do ENEM, separados: resultados por prova e taxa de acerto por disciplina |
+| `GET` | `/api/v1/enem/provas` | Provas do ENEM com questões publicadas, da mais recente para a mais antiga |
+| `GET` | `/api/v1/enem/provas/{id}/questoes?disciplinaId=` | Prova completa na ordem dos números (ou só uma disciplina dela), sem gabarito |
+| `GET` | `/api/v1/enem/disciplinas` | Disciplinas com questões do ENEM |
+| `GET` | `/api/v1/enem/disciplinas/{id}/questoes?quantidade=10` | Sorteio entre as questões do ENEM da disciplina (1 a 45), sem gabarito |
 
 O corpo da verificação depende do formato (o que faltar conta como errado):
 
@@ -255,6 +260,8 @@ Resultado: `correta` (todos os campos certos), `nota` (fração de acertos), `ac
 **Tentativas (RN-027, RN-034):** a tentativa é a sessão. Ela grava as questões apresentadas (as de prática são sorteadas), cada resposta como foi enviada, com a correção do momento, e o resultado ao finalizar; questões não verificadas contam como erradas. Refazer cria outra tentativa; nada é alterado nem apagado (gatilhos da V10). Só o próprio estudante acessa a tentativa (a de outro responde `404`), e professores não têm tentativas, histórico nem progresso (`403`).
 
 **Progresso (RN-033, RN-035):** progresso da disciplina = aulas concluídas ÷ aulas publicadas com questões; taxa de acerto = soma das notas das questões ÷ número de questões, usando a primeira tentativa de cada aula e todas as práticas. Tentativas abertas e do ENEM não contam. Valores de 0 a 1, com duas casas.
+
+**ENEM (RN-029 a RN-032):** o estudante responde numa tentativa do tipo `ENEM`: `{"tipo":"ENEM","provaEnemId":1}` (prova completa), com `"disciplinaId"` para só uma disciplina da prova, ou só `{"tipo":"ENEM","disciplinaId":1,"quantidade":10}` (sorteio). Os resultados do ENEM ficam separados no histórico e no progresso.
 
 ## Contas de administração
 

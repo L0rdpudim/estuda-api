@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.estuda.apoioestudos.atividade.dto.ProgressoEnemResponse;
 import br.com.estuda.apoioestudos.atividade.dto.ProgressoResponse;
 import br.com.estuda.apoioestudos.atividade.service.ProgressoService;
 import br.com.estuda.apoioestudos.usuario.service.UsuarioAutenticado;
@@ -32,5 +33,10 @@ public class ProgressoController {
     public ProgressoResponse.DaDisciplina daDisciplina(@AuthenticationPrincipal UsuarioAutenticado usuario,
         @PathVariable Long disciplinaId) {
         return progresso.daDisciplina(usuario, disciplinaId);
+    }
+
+    @GetMapping("/enem")
+    public ProgressoEnemResponse enem(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return progresso.enem(usuario);
     }
 }

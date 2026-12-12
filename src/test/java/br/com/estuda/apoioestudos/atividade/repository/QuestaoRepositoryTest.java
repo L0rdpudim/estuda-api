@@ -68,7 +68,7 @@ class QuestaoRepositoryTest {
             Questao.deAula(aula, 2, "f(1) para f(x) = 2x?", "Substitua x por 1.", multipla),
             Questao.deAula(aula, 1, "Toda função é uma relação.", null, new VerdadeiroFalso(true)),
             Questao.dePratica(disciplina, "Ajuste o ângulo de alcance máximo.", null, deslizante),
-            Questao.doEnem(prova, disciplina, "Questão do ENEM.", null, multipla)
+            Questao.doEnem(prova, 1, disciplina, "Questão do ENEM.", null, multipla)
         ));
         em.flush();
         em.clear();
