@@ -62,7 +62,7 @@ Também é possível executar o comando abaixo pelo Query Tool do pgAdmin ou pel
 CREATE DATABASE estuda;
 ```
 
-**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); a `V9` impede o `TRUNCATE` da auditoria; a `V10` cria as tentativas (`tb_tentativa`, `tb_tentativa_questao` e `tb_resposta_tentativa`), protegidas contra alteração e exclusão; e a `V11` exige o número de cada questão do ENEM na prova, sem repetir. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
+**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); a `V9` impede o `TRUNCATE` da auditoria; a `V10` cria as tentativas (`tb_tentativa`, `tb_tentativa_questao` e `tb_resposta_tentativa`), protegidas contra alteração e exclusão; a `V11` exige o número de cada questão do ENEM na prova, sem repetir; e a `V12` cria a validação docente (`tb_solicitacao_validacao` e `tb_documento_validacao`), com gatilhos que tornam a decisão definitiva e só permitem apagar o conteúdo dos documentos. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
 
 ### 3. Configurar a senha do PostgreSQL
 
@@ -173,7 +173,7 @@ Content-Type: application/json
 }
 ```
 
-Para cadastrar um professor, envie `"tipoPerfil": "PROFESSOR"`. Professores iniciam com status `PENDENTE`; durante esse período recebem somente a permissão `ROLE_ESTUDANTE`, podendo usar a área de estudante, mas não funcionalidades protegidas com `ROLE_PROFESSOR`. A permissão de professor é concedida somente após a validação do perfil. O token contém apenas o ID do usuário; perfil, status e situação da conta são lidos do banco a cada requisição. Assim, a validação de um professor ou a desativação de uma conta valem na requisição seguinte, sem novo login. O login executa o BCrypt mesmo para e-mails inexistentes, para que o tempo de resposta não revele quais e-mails estão cadastrados.
+Para cadastrar um professor, envie `"tipoPerfil": "PROFESSOR"`. Professores iniciam com status `PENDENTE`; durante esse período recebem somente a permissão `ROLE_ESTUDANTE`, podendo usar a área de estudante, mas não funcionalidades protegidas com `ROLE_PROFESSOR`. A permissão de professor é concedida somente após a validação do perfil (ver [Validação de professores](#validação-de-professores)). O token contém apenas o ID do usuário; perfil, status e situação da conta são lidos do banco a cada requisição. Assim, a validação de um professor ou a desativação de uma conta valem na requisição seguinte, sem novo login. O login executa o BCrypt mesmo para e-mails inexistentes, para que o tempo de resposta não revele quais e-mails estão cadastrados.
 
 ### Autenticar
 
@@ -287,9 +287,10 @@ A administração roda como um **processo separado** da API pública, com o mesm
 |---|---|---|
 | Como iniciar | sem perfil `admin` | `--spring.profiles.active=admin` |
 | Endereço | todas as interfaces, porta 8080 | só `127.0.0.1`, porta 8081 (`ADMIN_ADDRESS`, `ADMIN_PORT`) |
-| Rotas | status, cadastro, login, catálogo | status, `POST /admin/api/v1/auth/login`, `GET /admin/api/v1/auditoria` |
+| Rotas | status, cadastro, login, catálogo, atividades, envio da comprovação docente | status, `POST /admin/api/v1/auth/login`, `GET /admin/api/v1/auditoria`, análise da validação docente |
 | Tokens | `JWT_SECRET`, emissor `estuda-publico`, 1 h | `ADMIN_JWT_SECRET` (aleatória se vazia), emissor `estuda-admin`, 15 min |
 | Usuário do banco | `DB_USERNAME` | `ADMIN_DB_USERNAME` |
+| Documentos docentes | `DOCUMENTOS_CHAVE_PUBLICA` (só cifra) | `DOCUMENTOS_CHAVE_PRIVADA` (abre e apaga) |
 
 As rotas administrativas não existem na instância pública: respondem como qualquer rota inexistente. Um token de uma instância é recusado na outra, mesmo que as chaves sejam iguais. Os logins da equipe, aceitos e recusados, ficam na auditoria.
 
@@ -299,9 +300,33 @@ java -jar (Get-ChildItem target\*.jar -Exclude *plain*).FullName --spring.profil
 
 Fora da máquina local, a equipe chega à porta 8081 por VPN ou túnel SSH; ela nunca deve ser aberta para a internet.
 
+### Validação de professores
+
+O professor ainda não validado envia a comprovação pela API pública; a equipe analisa só na instância administrativa (RN-012 a RN-016; regras de retenção R1 a R9 no vault).
+
+| Instância | Método | Rota | Descrição |
+|---|---|---|---|
+| Pública | `POST` | `/api/v1/validacao-docente` | `multipart/form-data`: `tipoDocumento` (`CNDB`, `CONTRATO_DE_TRABALHO`, `TERMO_DE_POSSE`, `CTPS`, `CONTRACHEQUE`, `DECLARACAO_DA_INSTITUICAO`, `CARTEIRA_FUNCIONAL_DIGITAL`) e de 1 a 3 `arquivos` PDF, JPG ou PNG de até 5 MB. Uma solicitação pendente por vez |
+| Pública | `GET` | `/api/v1/validacao-docente` | Solicitações do professor, com o motivo da recusa (nunca quem analisou) |
+| Pública | `POST` | `/api/v1/validacao-docente/{id}/cancelamento` | Cancela a pendente e apaga os documentos na hora |
+| Administrativa | `GET` | `/admin/api/v1/validacoes?situacao=PENDENTE` | Fila, das mais antigas para as mais novas |
+| Administrativa | `GET` | `/admin/api/v1/validacoes/{id}` | Detalhe, com os metadados dos documentos |
+| Administrativa | `GET` | `/admin/api/v1/validacoes/{id}/documentos/{documentoId}` | Download do original (anexo, sem cache); cada abertura vai para a auditoria |
+| Administrativa | `POST` | `/admin/api/v1/validacoes/{id}/aprovacao` | Aprova: o professor passa a `VALIDADO` e ganha `ROLE_PROFESSOR` na requisição seguinte |
+| Administrativa | `POST` | `/admin/api/v1/validacoes/{id}/recusa` | `{"motivo":"DOCUMENTO_ILEGIVEL"}` (`DOCUMENTO_VENCIDO`, `NAO_COMPROVA_DOCENCIA` ou `OUTRO`, que exige `observacao`) |
+
+Os arquivos ficam no banco **cifrados**: cada um com uma chave AES-256 própria, protegida por uma chave RSA. A instância pública só tem a chave pública (cifra, mas não abre) e não sobe se receber a privada. Uma rotina diária da instância administrativa apaga o conteúdo 30 dias depois da decisão (`app.documentos.retencao`); ficam só tipo, tamanho, *hash* e o registro da análise. Gere o par de chaves uma vez e guarde a privada fora do repositório:
+
+```powershell
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out documentos-privada.pem
+openssl pkey -in documentos-privada.pem -pubout -out documentos-publica.pem
+```
+
+O conteúdo de `documentos-publica.pem` vai em `DOCUMENTOS_CHAVE_PUBLICA` (instância pública) e o de `documentos-privada.pem` em `DOCUMENTOS_CHAVE_PRIVADA` (só a administrativa). Sem chaves, cada instância gera um par temporário, apenas para desenvolvimento: o que for enviado não poderá ser aberto pela outra instância nem depois de reiniciar.
+
 ### Usuários de banco com permissões mínimas
 
-Em produção, cada instância usa um usuário de banco próprio. O script `scripts/db/usuarios-banco.sql` cria `estuda_publico` (sem acesso à auditoria) e `estuda_admin` (sem permissão de excluir contas). Rode-o com o dono do banco depois das migrations, e de novo a cada migration nova:
+Em produção, cada instância usa um usuário de banco próprio. O script `scripts/db/usuarios-banco.sql` cria `estuda_publico` (sem acesso à auditoria, sem ler os documentos docentes nem mudar o status de validação) e `estuda_admin` (sem permissão de excluir contas). Rode-o com o dono do banco depois das migrations, e de novo a cada migration nova:
 
 ```powershell
 psql -U postgres -d estuda -f scripts\db\usuarios-banco.sql
@@ -379,7 +404,7 @@ As regras abaixo representam o comportamento definido para a plataforma. Elas de
 - **RN-013 — Métodos alternativos:** caso o candidato não apresente CNDB, poderão ser avaliados documentos alternativos, como contrato de trabalho, termo de posse/nomeação, CTPS, contracheque, declaração da instituição de ensino ou carteira funcional digital.
 - **RN-014 — Registro:** a validação da CNDB ou dos documentos alternativos será responsabilidade da equipe de desenvolvimento e manutenção da plataforma. Qualquer integrante da equipe poderá realizar a análise. A decisão deverá registrar o resultado, a data e o integrante da equipe responsável pela análise.
 - **RN-015 — Proteção dos dados:** os documentos comprobatórios deverão ter acesso restrito à equipe autorizada e não poderão ser disponibilizados publicamente, nem ser expostos em respostas da API, páginas públicas ou registros de log.
-- **RN-016 — Prazo da verificação:** a plataforma deverá solicitar somente os dados e documentos necessários para verificar a condição docente. O prazo de retenção e o procedimento de exclusão dos documentos ainda deverão ser definidos.
+- **RN-016 — Prazo da verificação:** a plataforma solicita somente o tipo do documento e de 1 a 3 arquivos. Os documentos ficam cifrados enquanto a solicitação estiver pendente e por mais 30 dias após a decisão; depois o conteúdo é apagado e fica só o registro da análise. Também são apagados na hora quando o professor cancela a solicitação.
 
 ### Questionário e personalização
 
