@@ -42,7 +42,7 @@ public class UsuarioService {
             request.nome().trim(),
             normalizarEmail(request.email()),
             passwordEncoder.encode(request.senha()),
-            request.tipoPerfil()
+            request.tipoPerfil().perfil()
         );
 
         // A unicidade do e-mail é garantida pelo índice uk_tb_usuario_email_ci, que também
@@ -68,7 +68,7 @@ public class UsuarioService {
         boolean senhaConfere = passwordEncoder.matches(
             request.senha(), conta.map(Usuario::getSenhaHash).orElse(hashFicticio));
         return conta
-            .filter(usuario -> senhaConfere && usuario.isAtivo())
+            .filter(usuario -> senhaConfere && usuario.podeUsarApiPublica())
             .map(this::criarResposta)
             .orElseThrow(CredenciaisInvalidasException::new);
     }

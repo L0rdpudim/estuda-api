@@ -58,6 +58,18 @@ class UsuarioPerfilTest {
         );
     }
 
+    @Test
+    @DisplayName("Perfil de administração não tem status de professor e não usa a API pública")
+    void perfilDeAdministracaoNaoUsaApiPublica() {
+        Usuario usuario = criarUsuario(TipoPerfil.ADMINISTRACAO);
+
+        assertNull(usuario.getPerfil().getStatusValidacaoProfessor());
+        assertEquals(false, usuario.podeUsarApiPublica());
+        assertEquals(true, criarUsuario(TipoPerfil.ESTUDANTE).podeUsarApiPublica());
+        assertThrows(IllegalStateException.class, () -> usuario.getPerfil()
+            .atualizarStatusValidacaoProfessor(StatusValidacaoProfessor.VALIDADO));
+    }
+
     private Usuario criarUsuario(TipoPerfil tipoPerfil) {
         return new Usuario(
             "Usuário de teste",

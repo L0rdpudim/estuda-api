@@ -23,8 +23,9 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Autentica o Bearer token e carrega o usuário do banco (uma consulta pela chave primária,
- * com o perfil). Conta desativada ou inexistente é recusada, e mudanças de perfil ou de
- * validação do professor valem na requisição seguinte, sem esperar o token expirar.
+ * com o perfil). Conta desativada, inexistente ou de administração é recusada, e mudanças
+ * de perfil ou de validação do professor valem na requisição seguinte, sem esperar o token
+ * expirar.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -58,7 +59,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             Long id = jwtService.validarToken(header.substring(7));
             usuario = usuarioRepository.findComPerfilById(id)
-                .filter(Usuario::isAtivo)
+                .filter(Usuario::podeUsarApiPublica)
                 .orElse(null);
         } catch (JwtException | IllegalArgumentException exception) {
             usuario = null;

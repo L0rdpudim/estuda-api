@@ -22,6 +22,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.hibernate.exception.ConstraintViolationException;
 
 import br.com.estuda.apoioestudos.usuario.dto.CadastroUsuarioRequest;
+import br.com.estuda.apoioestudos.usuario.dto.TipoCadastro;
 import br.com.estuda.apoioestudos.usuario.dto.LoginRequest;
 import br.com.estuda.apoioestudos.usuario.entity.StatusValidacaoProfessor;
 import br.com.estuda.apoioestudos.usuario.entity.TipoPerfil;
@@ -61,7 +62,7 @@ class UsuarioServiceTest {
             "Ana Professora",
             " ANA@EXAMPLE.COM ",
             "senha-segura",
-            TipoPerfil.PROFESSOR
+            TipoCadastro.PROFESSOR
         ));
 
         ArgumentCaptor<Usuario> usuarioCaptor = ArgumentCaptor.forClass(Usuario.class);
@@ -92,7 +93,7 @@ class UsuarioServiceTest {
             "Ana",
             "ana@example.com",
             "senha-segura",
-            TipoPerfil.ESTUDANTE
+            TipoCadastro.ESTUDANTE
         ))).isInstanceOf(EmailJaCadastradoException.class);
     }
 
@@ -143,7 +144,7 @@ class UsuarioServiceTest {
             "Ana",
             "ana@example.com",
             senhaLonga,
-            TipoPerfil.ESTUDANTE
+            TipoCadastro.ESTUDANTE
         ))).isInstanceOf(IllegalArgumentException.class);
 
         verify(usuarioRepository, never()).saveAndFlush(any());

@@ -62,7 +62,7 @@ Também é possível executar o comando abaixo pelo Query Tool do pgAdmin ou pel
 CREATE DATABASE estuda;
 ```
 
-**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; e a `V6` restringe as URLs de materiais a `http`/`https`. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
+**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; e a `V7` cria o perfil interno de administração e a auditoria administrativa. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
 
 ### 3. Configurar a senha do PostgreSQL
 
@@ -224,6 +224,22 @@ No terminal em que o Spring Boot está sendo executado, pressione **Ctrl + C**. 
 
 Para iniciar novamente, execute o comando `spring-boot:run` indicado acima.
 
+## Contas de administração
+
+A equipe de administração (RN-036) é um perfil interno: **não existe endpoint** para criá-lo, ele não pode ser escolhido no cadastro público e suas contas não entram pela API pública (login e token são recusados como credenciais inválidas). A autenticação da equipe virá com a instância administrativa (#026).
+
+Cada integrante recebe uma conta nominal, criada por um comando interno que roda sem servidor web, registra a criação na auditoria e encerra. A senha é digitada no terminal, sem aparecer na tela nem no log, e precisa ter ao menos 12 caracteres.
+
+```powershell
+.\mvnw.cmd -DskipTests package
+$env:ADMIN_NOME = "Nome do integrante"
+$env:ADMIN_EMAIL = "integrante@exemplo.com"
+java -jar (Get-ChildItem target\*.jar -Exclude *plain*).FullName --spring.profiles.active=criar-admin
+Remove-Item Env:ADMIN_NOME, Env:ADMIN_EMAIL
+```
+
+Use o mesmo `DB_URL`/`DB_PASSWORD` do banco em que a conta deve ser criada. Em ambientes sem terminal interativo, a senha pode vir de `ADMIN_SENHA` (remova a variável logo depois).
+
 ## Testes e build
 
 Os testes automatizados utilizam PostgreSQL com o perfil `test`, em um banco **separado**, `estuda_test`, para nunca alterar os dados do banco de desenvolvimento. Antes de executá-los, mantenha o serviço PostgreSQL ligado, crie o banco (`CREATE DATABASE estuda_test;`) e configure `DB_PASSWORD`. Para outro servidor ou banco de testes, use `TEST_DB_URL`, `TEST_DB_USERNAME` e `TEST_DB_PASSWORD`; a variável `DB_URL` é ignorada nos testes de propósito.
@@ -274,6 +290,7 @@ As regras abaixo representam o comportamento definido para a plataforma. Elas de
 
 - **RN-001 — Contas individuais:** cada usuário deverá possuir uma conta individual, com seus próprios dados, email, senha e histórico.
 - **RN-002 — Perfis de usuário:** a plataforma deverá distinguir estudantes e professores, disponibilizando funcionalidades de acordo com as permissões de cada perfil.
+- **RN-036 — Equipe de administração:** perfil interno, sem cadastro público e invisível no site; contas nominais criadas internamente e ações registradas em auditoria.
 - **RN-003 — Privacidade:** o estudante poderá consultar seu próprio histórico e progresso. Não poderá consultar nem alterar os dados privados de outro estudante.
 - **RN-004 — Validação do docente:** as permissões de professor somente serão liberadas após a validação da condição docente pela equipe responsável.
 
