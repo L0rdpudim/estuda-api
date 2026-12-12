@@ -1,16 +1,24 @@
 package br.com.estuda.apoioestudos.atividade.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.estuda.apoioestudos.atividade.dto.IniciarTentativaRequest;
+import br.com.estuda.apoioestudos.atividade.dto.PaginaResponse;
 import br.com.estuda.apoioestudos.atividade.dto.QuestaoResponse;
 import br.com.estuda.apoioestudos.atividade.dto.ResultadoTentativaResponse;
 import br.com.estuda.apoioestudos.atividade.dto.ResultadoVerificacaoResponse;
+import br.com.estuda.apoioestudos.atividade.dto.TentativaDetalheResponse;
+import br.com.estuda.apoioestudos.atividade.dto.TentativaDetalheResponse.QuestaoDaTentativa;
 import br.com.estuda.apoioestudos.atividade.dto.TentativaResponse;
+import br.com.estuda.apoioestudos.atividade.dto.TentativaResumoResponse;
 import br.com.estuda.apoioestudos.atividade.entity.Questao;
 import br.com.estuda.apoioestudos.atividade.entity.RespostaTentativa;
 import br.com.estuda.apoioestudos.atividade.entity.Tentativa;
@@ -36,6 +44,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Transactional
 public class TentativaService {
 
+    static final int POR_PAGINA = 20;
+
     private final AtividadeService atividades;
     private final QuestaoRepository questoes;
     private final TentativaRepository tentativas;
@@ -52,9 +62,7 @@ public class TentativaService {
     }
 
     public TentativaResponse iniciar(UsuarioAutenticado usuario, IniciarTentativaRequest pedido) {
-        if (usuario.tipoPerfil() != TipoPerfil.ESTUDANTE) {
-            throw new AcaoNaoPermitidaException("Professores usam as atividades sem registro de tentativas.");
-        }
+        exigirEstudante(usuario);
         List<Questao> apresentadas = switch (pedido.tipo()) {
             case AULA -> atividades.questoesPublicadasDaAula(exigir(pedido.aulaId(), "aulaId"));
             case PRATICA -> atividades.sortear(exigir(pedido.disciplinaId(), "disciplinaId"),
@@ -96,9 +104,41 @@ public class TentativaService {
         return ResultadoTentativaResponse.de(tentativa, verificadas.size());
     }
 
+    /** Histórico do próprio estudante (RN-003, RN-034), 20 por página, com filtros opcionais. */
+    @Transactional(readOnly = true)
+    public PaginaResponse<TentativaResumoResponse> historico(UsuarioAutenticado usuario, TipoAtividade tipo,
+        Long disciplinaId, int pagina) {
+        exigirEstudante(usuario);
+        if (pagina < 0) {
+            throw new IllegalArgumentException("A página deve ser maior ou igual a zero.");
+        }
+        return PaginaResponse.de(tentativas.historico(usuario.id(), tipo, disciplinaId, PageRequest.of(pagina, POR_PAGINA)));
+    }
+
+    /** Detalhe da tentativa: questões na ordem apresentada, com o gabarito só nas verificadas (D7, P8). */
+    @Transactional(readOnly = true)
+    public TentativaDetalheResponse detalhar(UsuarioAutenticado usuario, Long tentativaId) {
+        exigirEstudante(usuario);
+        Tentativa tentativa = tentativas.findByIdAndEstudanteId(tentativaId, usuario.id())
+            .orElseThrow(() -> new RecursoNaoEncontradoException("Tentativa não encontrada."));
+        Map<Long, RespostaTentativa> verificadas = respostas.findByTentativaIdOrderByIdAsc(tentativaId).stream()
+            .collect(Collectors.toMap(RespostaTentativa::getQuestaoId, Function.identity()));
+        Map<Long, Questao> porId = questoes.findAllById(tentativa.getQuestoes()).stream()
+            .collect(Collectors.toMap(Questao::getId, Function.identity()));
+        return TentativaDetalheResponse.de(tentativa, tentativa.getQuestoes().stream()
+            .map(id -> QuestaoDaTentativa.de(porId.get(id), verificadas.get(id))).toList());
+    }
+
+    /** Professores usam as atividades sem registro, então não têm tentativas, histórico nem progresso (RN-039). */
+    static void exigirEstudante(UsuarioAutenticado usuario) {
+        if (usuario.tipoPerfil() != TipoPerfil.ESTUDANTE) {
+            throw new AcaoNaoPermitidaException("Professores usam as atividades sem registro de tentativas.");
+        }
+    }
+
     /** Só a tentativa do próprio estudante (a de outro responde 404) e ainda aberta (senão 409). */
     private Tentativa aberta(UsuarioAutenticado usuario, Long tentativaId) {
-        Tentativa tentativa = tentativas.findByIdAndEstudanteId(tentativaId, usuario.id())
+        Tentativa tentativa = tentativas.travarDoEstudante(tentativaId, usuario.id())
             .orElseThrow(() -> new RecursoNaoEncontradoException("Tentativa não encontrada."));
         if (tentativa.isFinalizada()) {
             throw new ConflitoException("A tentativa já foi finalizada.");

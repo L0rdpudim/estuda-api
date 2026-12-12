@@ -236,6 +236,10 @@ As atividades **exigem login** (RN-037): sem token, a resposta é `401`. Só apa
 | `POST` | `/api/v1/tentativas` | Estudante inicia uma tentativa: `{"tipo":"AULA","aulaId":1}` ou `{"tipo":"PRATICA","disciplinaId":1,"quantidade":10}` (201, com as questões) |
 | `POST` | `/api/v1/tentativas/{id}/questoes/{questaoId}/verificacao` | Estudante verifica uma questão da tentativa, **uma vez só** (de novo → `409`) |
 | `POST` | `/api/v1/tentativas/{id}/finalizacao` | Fecha a tentativa e devolve `acertos`, `total`, `verificadas` e `nota` |
+| `GET` | `/api/v1/tentativas?tipo=&disciplinaId=&pagina=` | Histórico do estudante, da mais recente para a mais antiga, 20 por página |
+| `GET` | `/api/v1/tentativas/{id}` | Detalhe: cada questão com a resposta e a correção; as não verificadas vêm sem gabarito |
+| `GET` | `/api/v1/progresso` | Disciplinas estudadas, taxa de acerto geral e atividades realizadas |
+| `GET` | `/api/v1/progresso/disciplinas/{id}` | Progresso e taxas da disciplina e situação de cada aula (primeiro, melhor e último resultado) |
 
 O corpo da verificação depende do formato (o que faltar conta como errado):
 
@@ -248,7 +252,9 @@ O corpo da verificação depende do formato (o que faltar conta como errado):
 
 Resultado: `correta` (todos os campos certos), `nota` (fração de acertos), `acertos`, `total`, `campos` (certo ou errado por campo), `gabarito` e `explicacao`. Números aceitam vírgula ou ponto, com a tolerância cadastrada; textos ignoram maiúsculas, acentos e espaços extras. Qualquer nota enviada pelo frontend é ignorada.
 
-**Tentativas (RN-027, RN-034):** a tentativa é a sessão. Ela grava as questões apresentadas (as de prática são sorteadas), cada resposta como foi enviada, com a correção do momento, e o resultado ao finalizar; questões não verificadas contam como erradas. Refazer cria outra tentativa; nada é alterado nem apagado (gatilhos da V10). Só o próprio estudante acessa a tentativa (a de outro responde `404`), e professores não têm tentativas (`403`).
+**Tentativas (RN-027, RN-034):** a tentativa é a sessão. Ela grava as questões apresentadas (as de prática são sorteadas), cada resposta como foi enviada, com a correção do momento, e o resultado ao finalizar; questões não verificadas contam como erradas. Refazer cria outra tentativa; nada é alterado nem apagado (gatilhos da V10). Só o próprio estudante acessa a tentativa (a de outro responde `404`), e professores não têm tentativas, histórico nem progresso (`403`).
+
+**Progresso (RN-033, RN-035):** progresso da disciplina = aulas concluídas ÷ aulas publicadas com questões; taxa de acerto = soma das notas das questões ÷ número de questões, usando a primeira tentativa de cada aula e todas as práticas. Tentativas abertas e do ENEM não contam. Valores de 0 a 1, com duas casas.
 
 ## Contas de administração
 
