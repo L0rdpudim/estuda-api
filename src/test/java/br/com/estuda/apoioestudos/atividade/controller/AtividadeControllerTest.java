@@ -32,6 +32,7 @@ import br.com.estuda.apoioestudos.conteudo.entity.Aula;
 import br.com.estuda.apoioestudos.conteudo.entity.Disciplina;
 import br.com.estuda.apoioestudos.conteudo.entity.EtapaEnsino;
 import br.com.estuda.apoioestudos.conteudo.repository.EtapaEnsinoRepository;
+import br.com.estuda.apoioestudos.usuario.entity.StatusValidacaoProfessor;
 import br.com.estuda.apoioestudos.usuario.entity.TipoPerfil;
 import br.com.estuda.apoioestudos.usuario.entity.Usuario;
 import br.com.estuda.apoioestudos.usuario.repository.UsuarioRepository;
@@ -55,6 +56,7 @@ class AtividadeControllerTest {
     private Questao fixa;
     private String estudante;
     private String professor;
+    private String professorPendente;
 
     @BeforeEach
     void preparar() {
@@ -82,8 +84,11 @@ class AtividadeControllerTest {
 
         var conta = usuarios.saveAndFlush(new Usuario("Ana", "ana@estuda.dev", "hash", TipoPerfil.ESTUDANTE));
         estudante = "Bearer " + jwt.gerarToken(conta);
-        var prof = usuarios.saveAndFlush(new Usuario("Prof", "prof@estuda.dev", "hash", TipoPerfil.PROFESSOR));
-        professor = "Bearer " + jwt.gerarToken(prof);
+        var prof = new Usuario("Prof", "prof@estuda.dev", "hash", TipoPerfil.PROFESSOR);
+        prof.getPerfil().atualizarStatusValidacaoProfessor(StatusValidacaoProfessor.VALIDADO);
+        professor = "Bearer " + jwt.gerarToken(usuarios.saveAndFlush(prof));
+        var pendente = usuarios.saveAndFlush(new Usuario("Pendente", "pendente@estuda.dev", "hash", TipoPerfil.PROFESSOR));
+        professorPendente = "Bearer " + jwt.gerarToken(pendente);
     }
 
     private MockHttpServletRequestBuilder comoProfessor(MockHttpServletRequestBuilder req) {
@@ -171,10 +176,13 @@ class AtividadeControllerTest {
     }
 
     @Test
-    @DisplayName("Verificação avulsa é só de professor (RN-039); estudante verifica dentro da tentativa (D7)")
+    @DisplayName("Verificação avulsa só de professor, pendente ou validado (RN-039); estudante → 403 (D7)")
     void verificacaoAvulsaSoDeProfessor() throws Exception {
         mvc.perform(logado(verificar(fixa.getId(), "{\"alternativa\":\"B\"}")))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.mensagem").value("Estudantes verificam respostas dentro de uma tentativa (/api/v1/tentativas)."));
+        mvc.perform(verificar(fixa.getId(), "{\"alternativa\":\"B\"}").header("Authorization", professorPendente))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.correta").value(true));
     }
 }

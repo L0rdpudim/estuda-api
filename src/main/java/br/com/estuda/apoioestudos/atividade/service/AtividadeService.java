@@ -62,7 +62,10 @@ public class AtividadeService {
         return questoes.sortearPratica(disciplinaId, quantidade);
     }
 
-    /** Verificação avulsa, sem registro: apoio do professor (RN-039). Correção no backend (RN-026). */
+    /**
+     * Verificação avulsa, sem registro: o professor, pendente ou validado, usa as atividades como
+     * professor, sem salvar nada (RN-039, decisão de 12/12/2026). Risco aceito: problema conhecido P-021.
+     */
     public ResultadoVerificacaoResponse verificar(UsuarioAutenticado usuario, Long questaoId, Resposta resposta) {
         if (usuario.tipoPerfil() != TipoPerfil.PROFESSOR) {
             throw new AcaoNaoPermitidaException(
