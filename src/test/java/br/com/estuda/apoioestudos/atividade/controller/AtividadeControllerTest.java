@@ -54,6 +54,7 @@ class AtividadeControllerTest {
     private Disciplina disciplina;
     private Questao fixa;
     private String estudante;
+    private String professor;
 
     @BeforeEach
     void preparar() {
@@ -81,6 +82,12 @@ class AtividadeControllerTest {
 
         var conta = usuarios.saveAndFlush(new Usuario("Ana", "ana@estuda.dev", "hash", TipoPerfil.ESTUDANTE));
         estudante = "Bearer " + jwt.gerarToken(conta);
+        var prof = usuarios.saveAndFlush(new Usuario("Prof", "prof@estuda.dev", "hash", TipoPerfil.PROFESSOR));
+        professor = "Bearer " + jwt.gerarToken(prof);
+    }
+
+    private MockHttpServletRequestBuilder comoProfessor(MockHttpServletRequestBuilder req) {
+        return req.header("Authorization", professor);
     }
 
     private MockHttpServletRequestBuilder logado(MockHttpServletRequestBuilder req) {
@@ -133,20 +140,20 @@ class AtividadeControllerTest {
     }
 
     @Test
-    @DisplayName("Verificação: certo e errado, gabarito e explicação só no resultado (RN-025, RN-026, D7)")
+    @DisplayName("Verificação do professor: certo e errado, gabarito e explicação só no resultado (RN-025, RN-026, RN-039)")
     void verificacao() throws Exception {
-        mvc.perform(logado(verificar(fixa.getId(), "{\"alternativa\":\"B\"}")))
+        mvc.perform(comoProfessor(verificar(fixa.getId(), "{\"alternativa\":\"B\"}")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.correta").value(true))
             .andExpect(jsonPath("$.nota").value(1))
             .andExpect(jsonPath("$.explicacao").value("Some as unidades."));
-        mvc.perform(logado(verificar(fixa.getId(), "{\"alternativa\":\"A\",\"nota\":1}")))
+        mvc.perform(comoProfessor(verificar(fixa.getId(), "{\"alternativa\":\"A\",\"nota\":1}")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.correta").value(false))
             .andExpect(jsonPath("$.acertos").value(0))
             .andExpect(jsonPath("$.campos.alternativa").value(false))
             .andExpect(jsonPath("$.gabarito.alternativa").value("B"));
-        mvc.perform(logado(verificar(fixa.getId(), "{}"))).andExpect(jsonPath("$.correta").value(false));
+        mvc.perform(comoProfessor(verificar(fixa.getId(), "{}"))).andExpect(jsonPath("$.correta").value(false));
     }
 
     @Test
@@ -155,19 +162,19 @@ class AtividadeControllerTest {
         var naoPublicada = questoes.findAll().stream().filter(q -> q.getEnunciado().equals("Ainda em edição.")).findFirst().orElseThrow();
         var deRascunho = questoes.findAll().stream().filter(q -> q.getAula() == rascunho).findFirst().orElseThrow();
         for (Long id : List.of(999999L, naoPublicada.getId(), deRascunho.getId())) {
-            mvc.perform(logado(verificar(id, "{\"resposta\":true}")))
+            mvc.perform(comoProfessor(verificar(id, "{\"resposta\":true}")))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.mensagem").value("Questão não encontrada."));
         }
-        mvc.perform(logado(verificar(fixa.getId(), "{\"alternativa\":\"ABCDEF\"}"))).andExpect(status().isBadRequest());
-        mvc.perform(logado(verificar(fixa.getId(), "{\"opcoesMarcadas\":[null]}"))).andExpect(status().isBadRequest());
-        mvc.perform(logado(verificar(fixa.getId(), "não é json"))).andExpect(status().isBadRequest());
+        mvc.perform(comoProfessor(verificar(fixa.getId(), "{\"alternativa\":\"ABCDEF\"}"))).andExpect(status().isBadRequest());
+        mvc.perform(comoProfessor(verificar(fixa.getId(), "{\"opcoesMarcadas\":[null]}"))).andExpect(status().isBadRequest());
+        mvc.perform(comoProfessor(verificar(fixa.getId(), "não é json"))).andExpect(status().isBadRequest());
     }
 
     @Test
-    @DisplayName("Professor pendente também usa as atividades (RN-039); a #011 decide o registro")
-    void professorUsaAtividades() throws Exception {
-        var professor = usuarios.saveAndFlush(new Usuario("Prof", "prof@estuda.dev", "hash", TipoPerfil.PROFESSOR));
-        mvc.perform(verificar(fixa.getId(), "{\"alternativa\":\"B\"}").header("Authorization", "Bearer " + jwt.gerarToken(professor)))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.correta").value(true));
+    @DisplayName("Verificação avulsa é só de professor (RN-039); estudante verifica dentro da tentativa (D7)")
+    void verificacaoAvulsaSoDeProfessor() throws Exception {
+        mvc.perform(logado(verificar(fixa.getId(), "{\"alternativa\":\"B\"}")))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.mensagem").value("Estudantes verificam respostas dentro de uma tentativa (/api/v1/tentativas)."));
     }
 }

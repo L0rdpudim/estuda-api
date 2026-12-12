@@ -29,6 +29,9 @@ GRANT USAGE ON SCHEMA public TO estuda_publico, estuda_admin;
 GRANT SELECT, INSERT, UPDATE ON tb_usuario, tb_perfil_usuario TO estuda_publico;
 GRANT SELECT ON tb_etapa_ensino, tb_ano_escolar, tb_disciplina, tb_aula, tb_material_didatico,
     tb_prova_enem, tb_questao TO estuda_publico;
+-- Tentativas (#011): inclusão e leitura; UPDATE só para finalizar (os gatilhos da V10 barram o resto).
+GRANT SELECT, INSERT ON tb_tentativa_questao, tb_resposta_tentativa TO estuda_publico;
+GRANT SELECT, INSERT, UPDATE ON tb_tentativa TO estuda_publico;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO estuda_publico;
 
 -- Instância administrativa: consulta contas e atualiza perfis (validação de professores, #014);
@@ -37,4 +40,5 @@ GRANT SELECT, UPDATE ON tb_usuario, tb_perfil_usuario TO estuda_admin;
 GRANT SELECT, INSERT ON tb_auditoria_administrativa TO estuda_admin;
 GRANT SELECT ON tb_etapa_ensino, tb_ano_escolar, tb_disciplina, tb_aula, tb_material_didatico,
     tb_prova_enem, tb_questao TO estuda_admin;
+GRANT SELECT ON tb_tentativa, tb_tentativa_questao, tb_resposta_tentativa TO estuda_admin;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO estuda_admin;

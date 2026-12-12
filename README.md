@@ -62,7 +62,7 @@ Também é possível executar o comando abaixo pelo Query Tool do pgAdmin ou pel
 CREATE DATABASE estuda;
 ```
 
-**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); e a `V9` impede o `TRUNCATE` da auditoria. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
+**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); a `V9` impede o `TRUNCATE` da auditoria; e a `V10` cria as tentativas (`tb_tentativa`, `tb_tentativa_questao` e `tb_resposta_tentativa`), protegidas contra alteração e exclusão. O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
 
 ### 3. Configurar a senha do PostgreSQL
 
@@ -232,7 +232,10 @@ As atividades **exigem login** (RN-037): sem token, a resposta é `401`. Só apa
 |---|---|---|
 | `GET` | `/api/v1/aulas/{aulaId}/questoes` | Questões fixas da aula, na ordem |
 | `GET` | `/api/v1/disciplinas/{disciplinaId}/pratica?quantidade=10` | Sorteia de 1 a 20 questões de prática, sem repetição |
-| `POST` | `/api/v1/questoes/{questaoId}/verificacao` | Corrige a resposta enviada |
+| `POST` | `/api/v1/questoes/{questaoId}/verificacao` | Verificação avulsa, sem registro: **só professores** (RN-039) |
+| `POST` | `/api/v1/tentativas` | Estudante inicia uma tentativa: `{"tipo":"AULA","aulaId":1}` ou `{"tipo":"PRATICA","disciplinaId":1,"quantidade":10}` (201, com as questões) |
+| `POST` | `/api/v1/tentativas/{id}/questoes/{questaoId}/verificacao` | Estudante verifica uma questão da tentativa, **uma vez só** (de novo → `409`) |
+| `POST` | `/api/v1/tentativas/{id}/finalizacao` | Fecha a tentativa e devolve `acertos`, `total`, `verificadas` e `nota` |
 
 O corpo da verificação depende do formato (o que faltar conta como errado):
 
@@ -243,7 +246,9 @@ O corpo da verificação depende do formato (o que faltar conta como errado):
 {"opcoesMarcadas": [1, 3]}                 // seleção múltipla (posições a partir de 1)
 ```
 
-Resultado: `correta` (todos os campos certos), `nota` (fração de acertos), `acertos`, `total`, `campos` (certo ou errado por campo), `gabarito` e `explicacao`. Números aceitam vírgula ou ponto, com a tolerância cadastrada; textos ignoram maiúsculas, acentos e espaços extras. Qualquer nota enviada pelo frontend é ignorada. Por enquanto nada é gravado: o registro das tentativas vem na #011.
+Resultado: `correta` (todos os campos certos), `nota` (fração de acertos), `acertos`, `total`, `campos` (certo ou errado por campo), `gabarito` e `explicacao`. Números aceitam vírgula ou ponto, com a tolerância cadastrada; textos ignoram maiúsculas, acentos e espaços extras. Qualquer nota enviada pelo frontend é ignorada.
+
+**Tentativas (RN-027, RN-034):** a tentativa é a sessão. Ela grava as questões apresentadas (as de prática são sorteadas), cada resposta como foi enviada, com a correção do momento, e o resultado ao finalizar; questões não verificadas contam como erradas. Refazer cria outra tentativa; nada é alterado nem apagado (gatilhos da V10). Só o próprio estudante acessa a tentativa (a de outro responde `404`), e professores não têm tentativas (`403`).
 
 ## Contas de administração
 
