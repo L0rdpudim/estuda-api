@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f9f6" />
+  <meta name="description" content="Um espaço para organizar os estudos do Ensino Fundamental ao Ensino Médio por ano, matéria e assunto." />
+  <title>Estuda — Apoio de estudos</title>
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="config.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/integracao.js" defer></script>
+  <script src="lenses-content.js" defer></script>
+  <script src="literacy-audio.js" defer></script>
+  <script src="literacy-content.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <audio id="correctAnswerSound" src="audio/correct-answer.wav" preload="auto" aria-hidden="true"></audio>
+  <div class="site-shell">
+    <header class="topbar">
+      <a class="brand" href="#inicio" id="brandHome" aria-label="Estuda, página inicial">
+        <span class="brand-mark" aria-hidden="true"><span class="mark-green"></span><span class="mark-red"></span></span>
+        <span class="brand-copy"><strong>estuda<span>.</span></strong><small>APOIO DE ESTUDOS</small></span>
+      </a>
+
+      <nav class="top-nav" aria-label="Navegação principal">
+        <a class="nav-link active" href="#inicio" id="homeNav">Início</a>
+        <a class="nav-link" href="#anos" id="yearsNav">Biblioteca</a>
+      </nav>
+
+      <div class="account-area" id="accountArea" aria-live="polite"></div>
+
+      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+        <span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span>
+        <span id="themeLabel">Tema escuro</span>
+      </button>
+    </header>
+
+    <div class="session-notice" id="sessionNotice" role="status" hidden></div>
+
+    <main id="mainContent">
+      <section class="hero" id="inicio" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> UM PASSO DE CADA VEZ</div>
+          <h1 id="heroTitle">Seu espaço para<br /><span>aprender melhor.</span></h1>
+          <p>Uma base simples para organizar seus estudos do Ensino Fundamental ao Ensino Médio, do ano até cada assunto.</p>
+          <a class="primary-button" href="#anos">Explorar os anos</a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-ring ring-one"></div>
+          <div class="art-ring ring-two"></div>
+          <div class="art-paper">
+            <div class="paper-top"><span></span><span></span><span></span></div>
+            <div class="paper-title-line"></div>
+            <div class="paper-line long"></div>
+            <div class="paper-line medium"></div>
+            <div class="paper-highlight"></div>
+            <div class="paper-line long"></div>
+            <div class="paper-line short"></div>
+            <div class="paper-check"><span>✓</span></div>
+          </div>
+          <div class="art-stamp stamp-green">FOCO</div>
+          <div class="art-stamp stamp-red">+</div>
+          <div class="art-spark spark-one">✳</div>
+          <div class="art-spark spark-two">✳</div>
+        </div>
+      </section>
+
+      <section class="years-section" id="anos" aria-labelledby="yearsTitle">
+        <div class="section-heading">
+          <div>
+            <div class="section-kicker" id="yearsKicker">BIBLIOTECA</div>
+            <h2 id="yearsTitle">Escolha sua etapa de ensino.</h2>
+          </div>
+        </div>
+
+        <div class="year-library-view" id="yearGrid">
+          <div class="stage-choice-grid" id="stageChooser" aria-label="Escolha uma etapa de ensino">
+            <button class="stage-choice-card" type="button" data-stage-choice="fundamental" aria-controls="fundamentalGroup">
+              <span class="stage-choice-icon" aria-hidden="true">📚</span>
+              <span class="stage-choice-copy">
+                <strong>Ensino Fundamental</strong>
+                <span>Do 1º ao 9º ano</span>
+                <small>Aprenda as bases e avance passo a passo.</small>
+              </span>
+              <span class="stage-choice-open" aria-hidden="true">Explorar</span>
+            </button>
+            <button class="stage-choice-card stage-choice-card-medium" type="button" data-stage-choice="medio" aria-controls="highSchoolGroup">
+              <span class="stage-choice-icon" aria-hidden="true">🎓</span>
+              <span class="stage-choice-copy">
+                <strong>Ensino Médio</strong>
+                <span>Do 1º ao 3º ano</span>
+                <small>Aprofunde os conhecimentos por matéria.</small>
+              </span>
+              <span class="stage-choice-open" aria-hidden="true">Explorar</span>
+            </button>
+          </div>
+
+          <div class="year-groups" id="yearGroups" hidden>
+            <div class="year-groups-heading">
+              <button class="back-to-stages" id="backToStages" type="button">← Voltar às etapas</button>
+            </div>
+            <section class="year-group" id="fundamentalGroup" aria-labelledby="fundamentalTitle" hidden>
+              <h3 id="fundamentalTitle" class="visually-hidden">Ensino Fundamental</h3>
+              <div class="year-grid" id="fundamentalGrid"></div>
+            </section>
+            <section class="year-group" id="highSchoolGroup" aria-labelledby="highSchoolTitle" hidden>
+              <h3 id="highSchoolTitle" class="visually-hidden">Ensino Médio</h3>
+              <div class="year-grid" id="highSchoolGrid"></div>
+            </section>
+          </div>
+        </div>
+
+        <section class="year-detail" id="yearDetail" hidden aria-live="polite" aria-labelledby="detailTitle">
+          <div class="breadcrumbs"><button type="button" id="backToYears">Biblioteca</button><span>/</span><span id="breadcrumbYear">1º ano</span></div>
+          <div class="detail-heading">
+            <div><h2 id="detailTitle">1º ano</h2></div>
+          </div>
+          <div id="subjectArea" class="subject-area"></div>
+        </section>
+
+      </section>
+    </main>
+
+    <dialog class="account-dialog" id="accountDialog" aria-labelledby="accountDialogTitle">
+      <div class="account-dialog-head">
+        <h2 id="accountDialogTitle">Sua conta</h2>
+        <button type="button" class="account-close" aria-label="Fechar">×</button>
+      </div>
+      <div class="account-tabs" role="tablist">
+        <button type="button" role="tab" data-account-tab="entrar" aria-selected="true">Entrar</button>
+        <button type="button" role="tab" data-account-tab="cadastrar" aria-selected="false">Criar conta</button>
+      </div>
+      <form id="loginForm" class="account-form" novalidate>
+        <label>E-mail<input id="loginEmail" name="email" type="email" autocomplete="username" required maxlength="255" /></label>
+        <label>Senha<input name="senha" type="password" autocomplete="current-password" required maxlength="72" /></label>
+        <div class="account-feedback" aria-live="polite"></div>
+        <button type="submit" class="primary-button">Entrar</button>
+      </form>
+      <form id="signupForm" class="account-form" novalidate hidden>
+        <label>Nome<input id="signupName" name="nome" type="text" autocomplete="name" required maxlength="150" /></label>
+        <label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="255" /></label>
+        <label>Senha <small>(mínimo de 8 caracteres)</small><input name="senha" type="password" autocomplete="new-password" required minlength="8" maxlength="72" /></label>
+        <fieldset class="account-profile">
+          <legend>Você é</legend>
+          <label><input type="radio" name="tipoPerfil" value="ESTUDANTE" checked /> Estudante</label>
+          <label><input type="radio" name="tipoPerfil" value="PROFESSOR" /> Professor</label>
+        </fieldset>
+        <div class="account-feedback" aria-live="polite"></div>
+        <button type="submit" class="primary-button">Criar conta e entrar</button>
+      </form>
+    </dialog>
+
+    <footer class="footer">
+      <a class="footer-brand" href="#inicio">estuda<span>.</span></a>
+      <span class="footer-mark"><i></i><i></i><i></i></span>
+    </footer>
+  </div>
+</body>
+</html>
