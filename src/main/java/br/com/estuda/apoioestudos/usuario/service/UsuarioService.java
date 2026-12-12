@@ -3,6 +3,7 @@ package br.com.estuda.apoioestudos.usuario.service;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Locale;
+import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -61,16 +62,23 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public AutenticacaoResponse autenticar(LoginRequest request) {
-        validarTamanhoSenha(request.senha());
-        var conta = usuarioRepository.buscarPorEmail(normalizarEmail(request.email()));
-        // O BCrypt roda sempre, até para e-mail inexistente ou conta inativa: o tempo de
-        // resposta igual impede descobrir quais e-mails estão cadastrados (CT-011).
-        boolean senhaConfere = passwordEncoder.matches(
-            request.senha(), conta.map(Usuario::getSenhaHash).orElse(hashFicticio));
-        return conta
-            .filter(usuario -> senhaConfere && usuario.podeUsarApiPublica())
+        return verificarCredenciais(request)
+            .filter(Usuario::podeUsarApiPublica)
             .map(this::criarResposta)
             .orElseThrow(CredenciaisInvalidasException::new);
+    }
+
+    /**
+     * Devolve a conta se e-mail e senha conferem, sem olhar perfil nem situação (cada login
+     * aplica a sua regra). O BCrypt roda sempre, até para e-mail inexistente: o tempo de
+     * resposta igual impede descobrir quais e-mails estão cadastrados (CT-011).
+     */
+    public Optional<Usuario> verificarCredenciais(LoginRequest request) {
+        validarTamanhoSenha(request.senha());
+        var conta = usuarioRepository.buscarPorEmail(normalizarEmail(request.email()));
+        boolean senhaConfere = passwordEncoder.matches(
+            request.senha(), conta.map(Usuario::getSenhaHash).orElse(hashFicticio));
+        return conta.filter(usuario -> senhaConfere);
     }
 
     private AutenticacaoResponse criarResposta(Usuario usuario) {

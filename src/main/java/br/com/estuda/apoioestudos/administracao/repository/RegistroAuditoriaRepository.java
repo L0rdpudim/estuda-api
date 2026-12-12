@@ -12,4 +12,6 @@ public interface RegistroAuditoriaRepository extends Repository<RegistroAuditori
     RegistroAuditoria save(RegistroAuditoria registro);
 
     List<RegistroAuditoria> findByAlvoIdOrderByIdAsc(Long alvoId);
+
+    List<RegistroAuditoria> findTop100ByOrderByIdDesc();
 }

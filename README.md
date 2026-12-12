@@ -226,7 +226,7 @@ Para iniciar novamente, execute o comando `spring-boot:run` indicado acima.
 
 ## Contas de administração
 
-A equipe de administração (RN-036) é um perfil interno: **não existe endpoint** para criá-lo, ele não pode ser escolhido no cadastro público e suas contas não entram pela API pública (login e token são recusados como credenciais inválidas). A autenticação da equipe virá com a instância administrativa (#026).
+A equipe de administração (RN-036) é um perfil interno: **não existe endpoint** para criá-lo, ele não pode ser escolhido no cadastro público e suas contas não entram pela API pública (login e token são recusados como credenciais inválidas). A equipe entra só pela instância administrativa, descrita abaixo.
 
 Cada integrante recebe uma conta nominal, criada por um comando interno que roda sem servidor web, registra a criação na auditoria e encerra. A senha é digitada no terminal, sem aparecer na tela nem no log, e precisa ter ao menos 12 caracteres.
 
@@ -239,6 +239,36 @@ Remove-Item Env:ADMIN_NOME, Env:ADMIN_EMAIL
 ```
 
 Use o mesmo `DB_URL`/`DB_PASSWORD` do banco em que a conta deve ser criada. Em ambientes sem terminal interativo, a senha pode vir de `ADMIN_SENHA` (remova a variável logo depois).
+
+## Instância administrativa
+
+A administração roda como um **processo separado** da API pública, com o mesmo código e o perfil `admin` (#026):
+
+| | Instância pública | Instância administrativa |
+|---|---|---|
+| Como iniciar | sem perfil `admin` | `--spring.profiles.active=admin` |
+| Endereço | todas as interfaces, porta 8080 | só `127.0.0.1`, porta 8081 (`ADMIN_ADDRESS`, `ADMIN_PORT`) |
+| Rotas | status, cadastro, login, catálogo | status, `POST /admin/api/v1/auth/login`, `GET /admin/api/v1/auditoria` |
+| Tokens | `JWT_SECRET`, emissor `estuda-publico`, 1 h | `ADMIN_JWT_SECRET` (aleatória se vazia), emissor `estuda-admin`, 15 min |
+| Usuário do banco | `DB_USERNAME` | `ADMIN_DB_USERNAME` |
+
+As rotas administrativas não existem na instância pública: respondem como qualquer rota inexistente. Um token de uma instância é recusado na outra, mesmo que as chaves sejam iguais. Os logins da equipe, aceitos e recusados, ficam na auditoria.
+
+```powershell
+java -jar (Get-ChildItem target\*.jar -Exclude *plain*).FullName --spring.profiles.active=admin
+```
+
+Fora da máquina local, a equipe chega à porta 8081 por VPN ou túnel SSH; ela nunca deve ser aberta para a internet.
+
+### Usuários de banco com permissões mínimas
+
+Em produção, cada instância usa um usuário de banco próprio. O script `scripts/db/usuarios-banco.sql` cria `estuda_publico` (sem acesso à auditoria) e `estuda_admin` (sem permissão de excluir contas). Rode-o com o dono do banco depois das migrations, e de novo a cada migration nova:
+
+```powershell
+psql -U postgres -d estuda -f scripts\db\usuarios-banco.sql
+```
+
+Defina as senhas dos dois usuários com `\password` no `psql`. Com usuários restritos, as instâncias sobem com `FLYWAY_ENABLED=false`: as migrations e o comando `criar-admin` rodam com o dono do banco, na implantação. Em desenvolvimento, nada disso é obrigatório: as duas instâncias funcionam com o usuário `postgres`.
 
 ## Testes e build
 

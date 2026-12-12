@@ -3,6 +3,8 @@ package br.com.estuda.apoioestudos.administracao.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.DisplayName;
@@ -41,6 +43,7 @@ class AdministradorServiceTest {
     @Autowired private JwtService jwtService;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mvc;
+    @Autowired private br.com.estuda.apoioestudos.usuario.repository.UsuarioRepository usuarios;
 
     @Test
     @DisplayName("Cria conta nominal de administração e registra na auditoria (CT-037, CT-038)")
@@ -86,6 +89,23 @@ class AdministradorServiceTest {
         mvc.perform(get("/api/v1/auth/me")
                 .header("Authorization", "Bearer " + jwtService.gerarToken(conta)))
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Na instância pública, /admin/** responde igual a uma rota inexistente (CT-035)")
+    void rotasAdministrativasNaoExistemNaInstanciaPublica() throws Exception {
+        var estudante = usuarios.saveAndFlush(new br.com.estuda.apoioestudos.usuario.entity.Usuario(
+            "Bia", "bia@estuda.dev", passwordEncoder.encode("senha-segura-123"), TipoPerfil.ESTUDANTE));
+        String token = "Bearer " + jwtService.gerarToken(estudante);
+
+        for (String rota : new String[] {"/admin/api/v1/auditoria", "/rota-que-nao-existe"}) {
+            mvc.perform(get(rota)).andExpect(status().isUnauthorized());
+            mvc.perform(get(rota).header("Authorization", token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensagem").value("Recurso não encontrado."));
+        }
+        mvc.perform(post("/admin/api/v1/auth/login").header("Authorization", token))
+            .andExpect(status().isNotFound());
     }
 
     @Test

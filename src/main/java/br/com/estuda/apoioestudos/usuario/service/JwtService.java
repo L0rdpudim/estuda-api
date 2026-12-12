@@ -21,10 +21,18 @@ public class JwtService {
     private final SecretKey chave;
     private final JwtParser parser;
     private final Duration validade;
+    private final String emissor;
+    private final String publico;
 
+    /**
+     * Emissor e público-alvo distinguem a instância pública da administrativa (#026): um token
+     * de uma é recusado na outra, mesmo que alguém configure a mesma chave nas duas.
+     */
     public JwtService(
         @Value("${app.jwt.secret:}") String segredo,
-        @Value("${app.jwt.expiration:PT1H}") Duration validade
+        @Value("${app.jwt.expiration:PT1H}") Duration validade,
+        @Value("${app.jwt.issuer:estuda-publico}") String emissor,
+        @Value("${app.jwt.audience:estuda-publico}") String publico
     ) {
         if (validade.isZero() || validade.isNegative()) {
             throw new IllegalArgumentException(
@@ -35,8 +43,11 @@ public class JwtService {
         this.chave = segredo == null || segredo.isBlank()
             ? Jwts.SIG.HS256.key().build()
             : criarChaveConfigurada(segredo);
-        this.parser = Jwts.parser().verifyWith(chave).build();
+        this.parser = Jwts.parser().verifyWith(chave)
+            .requireIssuer(emissor).requireAudience(publico).build();
         this.validade = validade;
+        this.emissor = emissor;
+        this.publico = publico;
     }
 
     private SecretKey criarChaveConfigurada(String segredo) {
@@ -58,6 +69,8 @@ public class JwtService {
         Instant agora = Instant.now();
         return Jwts.builder()
             .subject(usuario.getId().toString())
+            .issuer(emissor)
+            .audience().add(publico).and()
             .issuedAt(Date.from(agora))
             .expiration(Date.from(agora.plus(validade)))
             .signWith(chave)

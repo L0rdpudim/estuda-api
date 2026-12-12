@@ -2,6 +2,7 @@ package br.com.estuda.apoioestudos.config;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Function;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -23,9 +24,9 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Autentica o Bearer token e carrega o usuário do banco (uma consulta pela chave primária,
- * com o perfil). Conta desativada, inexistente ou de administração é recusada, e mudanças
- * de perfil ou de validação do professor valem na requisição seguinte, sem esperar o token
- * expirar.
+ * com o perfil), de modo que desativação e mudanças de perfil valem na requisição seguinte.
+ * A regra de permissões define a instância: {@link #publico} aceita estudantes e professores;
+ * {@link #administrativo}, só a equipe de administração. Sem permissão, a resposta é 401.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -34,13 +35,43 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final List<SimpleGrantedAuthority> PERMISSOES_PROFESSOR = List.of(
         new SimpleGrantedAuthority("ROLE_ESTUDANTE"),
         new SimpleGrantedAuthority("ROLE_PROFESSOR"));
+    private static final List<SimpleGrantedAuthority> PERMISSOES_ADMIN =
+        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
     private final JwtService jwtService;
     private final UsuarioRepository usuarioRepository;
+    private final Function<Usuario, List<SimpleGrantedAuthority>> permissoes;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UsuarioRepository usuarioRepository) {
+    private JwtAuthenticationFilter(
+        JwtService jwtService,
+        UsuarioRepository usuarioRepository,
+        Function<Usuario, List<SimpleGrantedAuthority>> permissoes
+    ) {
         this.jwtService = jwtService;
         this.usuarioRepository = usuarioRepository;
+        this.permissoes = permissoes;
+    }
+
+    /** API pública: contas ativas de estudante e professor (permissão docente só se validado). */
+    public static JwtAuthenticationFilter publico(JwtService jwt, UsuarioRepository repositorio) {
+        return new JwtAuthenticationFilter(jwt, repositorio, usuario -> {
+            if (!usuario.podeUsarApiPublica()) {
+                return List.of();
+            }
+            var perfil = usuario.getPerfil();
+            return perfil.getTipo() == TipoPerfil.PROFESSOR
+                && perfil.getStatusValidacaoProfessor() == StatusValidacaoProfessor.VALIDADO
+                ? PERMISSOES_PROFESSOR
+                : PERMISSOES_ESTUDANTE;
+        });
+    }
+
+    /** Instância administrativa: só contas ativas de administração. */
+    public static JwtAuthenticationFilter administrativo(JwtService jwt, UsuarioRepository repositorio) {
+        return new JwtAuthenticationFilter(jwt, repositorio, usuario ->
+            usuario.isAtivo() && usuario.getPerfil().getTipo() == TipoPerfil.ADMINISTRACAO
+                ? PERMISSOES_ADMIN
+                : List.of());
     }
 
     @Override
@@ -58,13 +89,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Usuario usuario;
         try {
             Long id = jwtService.validarToken(header.substring(7));
-            usuario = usuarioRepository.findComPerfilById(id)
-                .filter(Usuario::podeUsarApiPublica)
-                .orElse(null);
+            usuario = usuarioRepository.findComPerfilById(id).orElse(null);
         } catch (JwtException | IllegalArgumentException exception) {
             usuario = null;
         }
-        if (usuario == null) {
+        var concedidas = usuario == null ? List.<SimpleGrantedAuthority>of() : permissoes.apply(usuario);
+        if (concedidas.isEmpty()) {
             SecurityContextHolder.clearContext();
             ApiExceptionHandler.escrever(response, HttpServletResponse.SC_UNAUTHORIZED,
                 "Token inválido ou expirado.");
@@ -74,12 +104,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         var perfil = usuario.getPerfil();
         var principal = new UsuarioAutenticado(
             usuario.getId(), usuario.getEmail(), perfil.getTipo(), perfil.getStatusValidacaoProfessor());
-        var permissoes = perfil.getTipo() == TipoPerfil.PROFESSOR
-            && perfil.getStatusValidacaoProfessor() == StatusValidacaoProfessor.VALIDADO
-            ? PERMISSOES_PROFESSOR
-            : PERMISSOES_ESTUDANTE;
         SecurityContextHolder.getContext().setAuthentication(
-            new UsernamePasswordAuthenticationToken(principal, null, permissoes));
+            new UsernamePasswordAuthenticationToken(principal, null, concedidas));
 
         filterChain.doFilter(request, response);
     }

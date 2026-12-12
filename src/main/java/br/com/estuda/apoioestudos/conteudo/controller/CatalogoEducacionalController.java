@@ -2,6 +2,7 @@ package br.com.estuda.apoioestudos.conteudo.controller;
 
 import java.util.List;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,7 +16,9 @@ import br.com.estuda.apoioestudos.conteudo.dto.DisciplinaResponse;
 import br.com.estuda.apoioestudos.conteudo.dto.EtapaEnsinoResponse;
 import br.com.estuda.apoioestudos.conteudo.service.CatalogoEducacionalService;
 
+/** Catálogo público: não existe na instância administrativa (#026). */
 @RestController
+@Profile("!admin")
 @RequestMapping("/api/v1/catalogo")
 public class CatalogoEducacionalController {
 

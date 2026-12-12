@@ -26,7 +26,7 @@ class JwtAuthenticationFilterTest {
 
     private final JwtService jwtService = mock(JwtService.class);
     private final UsuarioRepository repository = mock(UsuarioRepository.class);
-    private final JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService, repository);
+    private final JwtAuthenticationFilter filter = JwtAuthenticationFilter.publico(jwtService, repository);
 
     @AfterEach
     void limparContexto() {
@@ -70,6 +70,28 @@ class JwtAuthenticationFilterTest {
             assertThat(response.getContentAsString()).contains("\"mensagem\"");
             assertThat(chain.getRequest()).isNull();
         }
+    }
+
+    @Test
+    @DisplayName("Filtro administrativo aceita só administração (ROLE_ADMIN) e recusa os demais perfis")
+    void filtroAdministrativoAceitaSoAdministracao() throws Exception {
+        var administrativo = JwtAuthenticationFilter.administrativo(jwtService, repository);
+        when(jwtService.validarToken("admin")).thenReturn(20L);
+        when(repository.findComPerfilById(20L)).thenReturn(Optional.of(usuario(TipoPerfil.ADMINISTRACAO)));
+        when(jwtService.validarToken("estudante")).thenReturn(30L);
+        when(repository.findComPerfilById(30L)).thenReturn(Optional.of(usuario(TipoPerfil.ESTUDANTE)));
+
+        var request = new MockHttpServletRequest();
+        request.addHeader("Authorization", "Bearer admin");
+        administrativo.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+        assertThat(permissoes()).containsExactly("ROLE_ADMIN");
+
+        SecurityContextHolder.clearContext();
+        var recusado = new MockHttpServletRequest();
+        recusado.addHeader("Authorization", "Bearer estudante");
+        var response = new MockHttpServletResponse();
+        administrativo.doFilter(recusado, response, new MockFilterChain());
+        assertThat(response.getStatus()).isEqualTo(401);
     }
 
     private Usuario usuario(TipoPerfil tipo) {
