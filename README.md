@@ -222,7 +222,7 @@ As aulas trazem também a `chave` (V13). O detalhe de uma aula retorna os materi
 
 ### Acesso pelo site (CORS)
 
-O site (`estuda-web`) roda em outro endereço, então a API pública só aceita chamadas do navegador vindas dos endereços em `CORS_ORIGENS` (separados por vírgula, sem curinga nem caminho: ex. `https://estuda.exemplo`). Vazio, nenhum site de outra origem acessa a API. No perfil `local`, o padrão é `http://localhost:5500,http://127.0.0.1:5500`. Só `GET` e `POST` com `Authorization` e `Content-Type` são liberados, e sem cookies: o token vai no cabeçalho. A instância administrativa não tem CORS.
+O site (pasta `web`) roda em outro endereço, então a API pública só aceita chamadas do navegador vindas dos endereços em `CORS_ORIGENS` (separados por vírgula, sem curinga nem caminho: ex. `https://estuda.exemplo`). Vazio, nenhum site de outra origem acessa a API. No perfil `local`, o padrão é `http://localhost:5500,http://127.0.0.1:5500`. Só `GET` e `POST` com `Authorization` e `Content-Type` são liberados, e sem cookies: o token vai no cabeçalho. A instância administrativa não tem CORS.
 
 ### Encerrar a aplicação
 
@@ -339,6 +339,10 @@ psql -U postgres -d estuda -f scripts\db\usuarios-banco.sql
 ```
 
 Defina as senhas dos dois usuários com `\password` no `psql`. Com usuários restritos, as instâncias sobem com `FLYWAY_ENABLED=false`: as migrations e o comando `criar-admin` rodam com o dono do banco, na implantação. Em desenvolvimento, nada disso é obrigatório: as duas instâncias funcionam com o usuário `postgres`.
+
+## Site (pasta `web`)
+
+O site do Estuda fica em [`web/`](web/README.md): HTML, CSS e JavaScript puros, integrado a esta API (catálogo, conta, questões e progresso). Para rodar, suba a API com o perfil `local` e, dentro de `web`, execute `npm run dev` (abre em `http://localhost:5500`, já liberado no CORS do perfil `local`). Os testes de navegador (`npm test` em `web`) sobem a API do jar gerado por `mvnw package`, num banco temporário com o usuário restrito, e apagam tudo no fim.
 
 ## Testes e build
 

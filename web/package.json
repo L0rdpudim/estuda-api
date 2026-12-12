@@ -1,0 +1,13 @@
+{
+  "name": "estuda-web",
+  "private": true,
+  "description": "Site do Estuda, integrado à API.",
+  "scripts": {
+    "dev": "node servidor.mjs",
+    "instalar-navegador": "node testes/rodar.mjs install chromium",
+    "test": "node testes/rodar.mjs test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}
