@@ -2,6 +2,7 @@ package br.com.estuda.apoioestudos.usuario.controller;
 
 import java.util.List;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -20,7 +21,9 @@ import br.com.estuda.apoioestudos.usuario.service.UsuarioAutenticado;
 import br.com.estuda.apoioestudos.usuario.service.UsuarioService;
 import jakarta.validation.Valid;
 
+/** Rotas públicas de conta: não existem na instância administrativa (#026). */
 @RestController
+@Profile("!admin")
 @RequestMapping("/api/v1/auth")
 public class UsuarioController {
 

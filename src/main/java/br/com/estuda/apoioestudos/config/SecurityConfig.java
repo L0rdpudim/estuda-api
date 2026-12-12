@@ -3,6 +3,7 @@ package br.com.estuda.apoioestudos.config;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -17,29 +18,21 @@ import br.com.estuda.apoioestudos.usuario.repository.UsuarioRepository;
 import br.com.estuda.apoioestudos.usuario.service.JwtService;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Uma cadeia de segurança por instância (#026). Ambas negam por padrão; só existem no servidor
+ * web (o comando interno criar-admin roda sem web e sem filtros).
+ */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    // Só no servidor web: o comando interno criar-admin roda sem web e sem filtros.
+    /** Instância pública (sem o perfil admin): estudantes, professores e visitantes. */
     @Bean
+    @Profile("!admin")
     @ConditionalOnWebApplication
-    SecurityFilterChain securityFilterChain(
-        HttpSecurity http,
-        JwtService jwtService,
-        UsuarioRepository usuarioRepository
-    ) throws Exception {
-        return http
-            .csrf(csrf -> csrf.disable())
-            .httpBasic(basic -> basic.disable())
-            .formLogin(form -> form.disable())
-            .exceptionHandling(exceptions -> exceptions
-                .authenticationEntryPoint((request, response, e) -> ApiExceptionHandler.escrever(
-                    response, HttpServletResponse.SC_UNAUTHORIZED, "Autenticação necessária."))
-                .accessDeniedHandler((request, response, e) -> ApiExceptionHandler.escrever(
-                    response, HttpServletResponse.SC_FORBIDDEN, "Acesso negado.")))
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+    SecurityFilterChain cadeiaPublica(HttpSecurity http, JwtService jwt, UsuarioRepository usuarios)
+        throws Exception {
+        return base(http, JwtAuthenticationFilter.publico(jwt, usuarios))
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers(
                     "/api/v1/status",
@@ -53,11 +46,37 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/professores/**").hasRole("PROFESSOR")
                 .requestMatchers("/api/v1/estudantes/**").hasRole("ESTUDANTE")
                 .anyRequest().authenticated())
-            .addFilterBefore(
-                new JwtAuthenticationFilter(jwtService, usuarioRepository),
-                UsernamePasswordAuthenticationFilter.class
-            )
             .build();
+    }
+
+    /** Instância administrativa (perfil admin): só a equipe, só em /admin/**. */
+    @Bean
+    @Profile("admin")
+    @ConditionalOnWebApplication
+    SecurityFilterChain cadeiaAdministrativa(HttpSecurity http, JwtService jwt, UsuarioRepository usuarios)
+        throws Exception {
+        return base(http, JwtAuthenticationFilter.administrativo(jwt, usuarios))
+            .authorizeHttpRequests(authorize -> authorize
+                .requestMatchers("/api/v1/status", "/error").permitAll()
+                .requestMatchers(HttpMethod.POST, "/admin/api/v1/auth/login").permitAll()
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .anyRequest().denyAll())
+            .build();
+    }
+
+    private static HttpSecurity base(HttpSecurity http, JwtAuthenticationFilter filtro) throws Exception {
+        return http
+            .csrf(csrf -> csrf.disable())
+            .httpBasic(basic -> basic.disable())
+            .formLogin(form -> form.disable())
+            .exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint((request, response, e) -> ApiExceptionHandler.escrever(
+                    response, HttpServletResponse.SC_UNAUTHORIZED, "Autenticação necessária."))
+                .accessDeniedHandler((request, response, e) -> ApiExceptionHandler.escrever(
+                    response, HttpServletResponse.SC_FORBIDDEN, "Acesso negado.")))
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .addFilterBefore(filtro, UsernamePasswordAuthenticationFilter.class);
     }
 
     @Bean

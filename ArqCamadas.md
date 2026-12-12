@@ -17,13 +17,19 @@ src/main/java/br/com/estuda/apoioestudos/
 ├── ApoioEstudosApiApplication.java
 ├── administracao/
 │   ├── CriarAdministradorRunner.java
+│   ├── controller/
+│   │   └── AdministracaoController.java
+│   ├── dto/
+│   │   ├── RegistroAuditoriaResponse.java
+│   │   └── TokenAdministrativoResponse.java
 │   ├── entity/
 │   │   ├── AcaoAdministrativa.java
 │   │   └── RegistroAuditoria.java
 │   ├── repository/
 │   │   └── RegistroAuditoriaRepository.java
 │   └── service/
-│       └── AdministradorService.java
+│       ├── AdministradorService.java
+│       └── AutenticacaoAdministrativaService.java
 ├── common/
 │   └── ApiExceptionHandler.java
 ├── config/

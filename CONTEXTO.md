@@ -113,6 +113,7 @@ A chave aleatória é criada novamente a cada inicialização da aplicação. Po
 O método `gerarToken` cria um token contendo apenas:
 
 - ID do usuário (`sub`).
+- Emissor (`iss`) e público-alvo (`aud`) da instância.
 - Data de emissão.
 - Data de expiração.
 
@@ -120,7 +121,7 @@ Perfil, status e e-mail não vão no token: são lidos do banco a cada requisiç
 
 ### Validação do token
 
-O método `validarToken` verifica a assinatura do JWT e retorna o ID do usuário. Caso o token esteja expirado, inválido ou tenha sido alterado, a validação falha.
+O método `validarToken` verifica assinatura, expiração, emissor e público-alvo do JWT e retorna o ID do usuário. Emissor e público-alvo (`app.jwt.issuer`, `app.jwt.audience`) diferem entre a instância pública e a administrativa, então um token não vale na outra. Caso o token esteja expirado, inválido ou tenha sido alterado, a validação falha.
 
 A validade padrão é de uma hora e pode ser alterada por:
 
@@ -316,7 +317,10 @@ O módulo está em:
 `src/main/java/br/com/estuda/apoioestudos/administracao/`
 
 - **Perfil `ADMINISTRACAO`** (`TipoPerfil`): interno, sem status de validação. O cadastro público usa outro enum, `TipoCadastro` (só `ESTUDANTE` e `PROFESSOR`), então enviar `"ADMINISTRACAO"` resulta em `400`.
-- **Sem acesso pela API pública:** `Usuario.podeUsarApiPublica()` recusa contas inativas e de administração, tanto no login (mesma resposta de credencial errada, sem revelar a conta) quanto no filtro JWT (`401`). A autenticação da equipe virá com a instância administrativa (#026).
+- **Sem acesso pela API pública:** `Usuario.podeUsarApiPublica()` recusa contas inativas e de administração, tanto no login (mesma resposta de credencial errada, sem revelar a conta) quanto no filtro JWT (`401`).
+- **Instância administrativa (perfil `admin`):** `application-admin.properties` faz o processo escutar só em `127.0.0.1:8081`, com chave, emissor (`estuda-admin`) e validade (15 min) próprios. O `SecurityConfig` tem uma cadeia por instância (`cadeiaPublica` com `@Profile("!admin")`, `cadeiaAdministrativa` com `@Profile("admin")`), ambas negando por padrão. Os controllers públicos (`UsuarioController`, `CatalogoEducacionalController`) usam `@Profile("!admin")`, e o `AdministracaoController` usa `@Profile("admin")`: cada instância só carrega as próprias rotas.
+- **Filtro JWT por instância:** `JwtAuthenticationFilter.publico` aceita estudantes e professores; `JwtAuthenticationFilter.administrativo`, só administração (`ROLE_ADMIN`).
+- **Login da equipe (`AutenticacaoAdministrativaService`):** usa `UsuarioService.verificarCredenciais` (BCrypt em tempo constante, compartilhado com o login público), aceita só contas ativas de administração e registra `LOGIN_ADMINISTRATIVO` (com o responsável) ou `LOGIN_ADMINISTRATIVO_RECUSADO` (com o e-mail informado).
 - **`AdministradorService.criar`:** valida e-mail e senha (mínimo de 12 caracteres), recusa e-mail repetido, grava a conta e registra `CONTA_ADMINISTRATIVA_CRIADA` na auditoria, na mesma transação.
 - **`CriarAdministradorRunner`:** comando interno, ativo só no perfil `criar-admin`, que roda sem servidor web (`application-criar-admin.properties`), lê nome e e-mail de `ADMIN_NOME`/`ADMIN_EMAIL` e a senha do terminal (ou de `ADMIN_SENHA`), e encerra. Como não há servidor web nesse perfil, o `SecurityFilterChain` usa `@ConditionalOnWebApplication`.
 - **Auditoria (`RegistroAuditoria`):** responsável (nulo quando é script), ação, alvo, detalhe e data. A entidade é `@Immutable`, o repositório só oferece inclusão e consulta, e um gatilho no banco recusa `UPDATE` e `DELETE`.
