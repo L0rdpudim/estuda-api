@@ -26,12 +26,21 @@ REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM estuda_publico, estuda_admin;
 GRANT USAGE ON SCHEMA public TO estuda_publico, estuda_admin;
 
 -- Instância pública: cadastro e login; catálogo e questões só leitura (o gabarito é lido só pela correção); nenhum acesso à auditoria.
-GRANT SELECT, INSERT, UPDATE ON tb_usuario, tb_perfil_usuario TO estuda_publico;
+-- O perfil é só inserido: quem muda o status de validação é a instância administrativa (#014).
+GRANT SELECT, INSERT, UPDATE ON tb_usuario TO estuda_publico;
+GRANT SELECT, INSERT ON tb_perfil_usuario TO estuda_publico;
 GRANT SELECT ON tb_etapa_ensino, tb_ano_escolar, tb_disciplina, tb_aula, tb_material_didatico,
     tb_prova_enem, tb_questao TO estuda_publico;
 -- Tentativas (#011): inclusão e leitura; UPDATE só para finalizar (os gatilhos da V10 barram o resto).
 GRANT SELECT, INSERT ON tb_tentativa_questao, tb_resposta_tentativa TO estuda_publico;
 GRANT SELECT, INSERT, UPDATE ON tb_tentativa TO estuda_publico;
+-- Validação docente (#014, RN-015/RN-016): o professor envia e cancela, mas não aprova (sem as colunas
+-- da análise) nem lê os documentos (só id e solicitação, para a contagem); ao cancelar, só apaga o conteúdo.
+GRANT SELECT, INSERT ON tb_solicitacao_validacao TO estuda_publico;
+GRANT UPDATE (situacao, documentos_excluidos_em) ON tb_solicitacao_validacao TO estuda_publico;
+GRANT INSERT ON tb_documento_validacao TO estuda_publico;
+GRANT SELECT (id, solicitacao_id) ON tb_documento_validacao TO estuda_publico;
+GRANT UPDATE (chave_cifrada, conteudo_cifrado) ON tb_documento_validacao TO estuda_publico;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO estuda_publico;
 
 -- Instância administrativa: consulta contas e atualiza perfis (validação de professores, #014);
@@ -41,4 +50,9 @@ GRANT SELECT, INSERT ON tb_auditoria_administrativa TO estuda_admin;
 GRANT SELECT ON tb_etapa_ensino, tb_ano_escolar, tb_disciplina, tb_aula, tb_material_didatico,
     tb_prova_enem, tb_questao TO estuda_admin;
 GRANT SELECT ON tb_tentativa, tb_tentativa_questao, tb_resposta_tentativa TO estuda_admin;
+-- Análise da validação docente: lê tudo; decide; apaga o conteúdo vencido (o gatilho da V12 barra o resto).
+GRANT SELECT ON tb_solicitacao_validacao, tb_documento_validacao TO estuda_admin;
+GRANT UPDATE (situacao, analisada_em, analisada_por, motivo_recusa, observacao, documentos_excluidos_em)
+    ON tb_solicitacao_validacao TO estuda_admin;
+GRANT UPDATE (chave_cifrada, conteudo_cifrado) ON tb_documento_validacao TO estuda_admin;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO estuda_admin;

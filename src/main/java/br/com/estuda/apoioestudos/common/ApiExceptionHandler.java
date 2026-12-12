@@ -9,9 +9,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import br.com.estuda.apoioestudos.usuario.service.CredenciaisInvalidasException;
@@ -73,6 +77,17 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<Map<String, String>> parametroInvalido(MethodArgumentTypeMismatchException e) {
         return resposta(HttpStatus.BAD_REQUEST, "Parâmetro inválido: " + e.getName() + ".");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<Map<String, String>> arquivoGrande(MaxUploadSizeExceededException e) {
+        return resposta(HttpStatus.CONTENT_TOO_LARGE, "Cada arquivo deve ter até 5 MB.");
+    }
+
+    @ExceptionHandler({MissingServletRequestPartException.class, MissingServletRequestParameterException.class,
+        MultipartException.class})
+    ResponseEntity<Map<String, String>> envioIncompleto(Exception e) {
+        return resposta(HttpStatus.BAD_REQUEST, "Envie o tipo do documento e os arquivos.");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
