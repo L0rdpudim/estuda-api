@@ -1,5 +1,8 @@
 package br.com.estuda.apoioestudos.config;
 
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +15,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import br.com.estuda.apoioestudos.common.ApiExceptionHandler;
 import br.com.estuda.apoioestudos.usuario.repository.UsuarioRepository;
@@ -30,9 +35,10 @@ public class SecurityConfig {
     @Bean
     @Profile("!admin")
     @ConditionalOnWebApplication
-    SecurityFilterChain cadeiaPublica(HttpSecurity http, JwtService jwt, UsuarioRepository usuarios)
-        throws Exception {
+    SecurityFilterChain cadeiaPublica(HttpSecurity http, JwtService jwt, UsuarioRepository usuarios,
+        @Value("${app.cors.origens:}") List<String> origens) throws Exception {
         return base(http, JwtAuthenticationFilter.publico(jwt, usuarios))
+            .cors(cors -> cors.configurationSource(cors(origens)))
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers(
                     "/api/v1/status",
@@ -62,6 +68,31 @@ public class SecurityConfig {
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .anyRequest().denyAll())
             .build();
+    }
+
+    /**
+     * CORS só para os endereços exatos do site (#024), nunca curinga: sem credenciais de navegador (o token
+     * vai no cabeçalho Authorization). A instância administrativa não libera CORS para ninguém.
+     */
+    static UrlBasedCorsConfigurationSource cors(List<String> origens) {
+        var fonte = new UrlBasedCorsConfigurationSource();
+        var permitidas = origens.stream().map(String::strip).filter(o -> !o.isEmpty()).toList();
+        if (permitidas.isEmpty()) {
+            return fonte;
+        }
+        permitidas.forEach(origem -> {
+            if (!origem.matches("https?://[A-Za-z0-9.-]+(:\\d{1,5})?")) {
+                throw new IllegalStateException("Origem de CORS inválida (use esquema://host[:porta]): " + origem);
+            }
+        });
+        var config = new CorsConfiguration();
+        config.setAllowedOrigins(permitidas);
+        config.setAllowedMethods(List.of("GET", "POST"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowCredentials(false);
+        config.setMaxAge(3600L);
+        fonte.registerCorsConfiguration("/api/v1/**", config);
+        return fonte;
     }
 
     private static HttpSecurity base(HttpSecurity http, JwtAuthenticationFilter filtro) throws Exception {

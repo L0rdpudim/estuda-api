@@ -4,6 +4,7 @@ import java.util.List;
 
 public record AulaConteudoResponse(
     Long id,
+    String chave,
     String titulo,
     String descricao,
     int ordem,
