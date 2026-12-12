@@ -148,6 +148,11 @@ class EnemControllerTest {
             .andExpect(jsonPath("$[1].questoes").value(3));
         consultar("/api/v1/enem/provas", null).andExpect(status().isUnauthorized());
         consultar("/api/v1/enem/provas", professor).andExpect(status().isOk());
+        // Professor confere a resposta sem registro (RN-039).
+        enviar("/api/v1/questoes/" + q1.getId() + "/verificacao", professor, "{\"resposta\":true}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.correta").value(true))
+            .andExpect(jsonPath("$.explicacao").value("Leia o texto."));
     }
 
     @Test
@@ -159,8 +164,12 @@ class EnemControllerTest {
         assertThat(ids(corpo(consultar("/api/v1/enem/provas/" + de2023.getId() + "/questoes?disciplinaId="
             + matematica.getId(), ana)))).containsExactly(q2.getId(), q3.getId());
         consultar("/api/v1/enem/provas/999999/questoes", ana).andExpect(status().isNotFound());
-        assertThat(ids(corpo(consultar("/api/v1/enem/disciplinas/" + matematica.getId() + "/questoes", ana))))
-            .containsExactlyInAnyOrder(q2.getId(), q3.getId(), de2022q1.getId());
+        String sorteio = corpo(consultar("/api/v1/enem/disciplinas/" + matematica.getId() + "/questoes", ana));
+        assertThat(ids(sorteio)).containsExactlyInAnyOrder(q2.getId(), q3.getId(), de2022q1.getId());
+        // Fora da prova completa, a questão diz de qual prova é e o número dela.
+        assertThat(JsonPath.<List<Integer>>read(sorteio, "$[?(@.id == " + de2022q1.getId() + ")].numero")).containsExactly(1);
+        assertThat(JsonPath.<List<Number>>read(sorteio, "$[?(@.id == " + q3.getId() + ")].provaEnemId"))
+            .extracting(Number::longValue).containsExactly(de2023.getId());
         consultar("/api/v1/enem/disciplinas/" + matematica.getId() + "/questoes?quantidade=46", ana)
             .andExpect(status().isBadRequest());
     }
