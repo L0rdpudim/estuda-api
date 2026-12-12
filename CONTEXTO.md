@@ -323,7 +323,7 @@ O módulo está em:
 - **Login da equipe (`AutenticacaoAdministrativaService`):** usa `UsuarioService.verificarCredenciais` (BCrypt em tempo constante, compartilhado com o login público), aceita só contas ativas de administração e registra `LOGIN_ADMINISTRATIVO` (com o responsável) ou `LOGIN_ADMINISTRATIVO_RECUSADO` (com o e-mail informado).
 - **`AdministradorService.criar`:** valida e-mail e senha (mínimo de 12 caracteres), recusa e-mail repetido, grava a conta e registra `CONTA_ADMINISTRATIVA_CRIADA` na auditoria, na mesma transação.
 - **`CriarAdministradorRunner`:** comando interno, ativo só no perfil `criar-admin`, que roda sem servidor web (`application-criar-admin.properties`), lê nome e e-mail de `ADMIN_NOME`/`ADMIN_EMAIL` e a senha do terminal (ou de `ADMIN_SENHA`), e encerra. Como não há servidor web nesse perfil, o `SecurityFilterChain` usa `@ConditionalOnWebApplication`.
-- **Auditoria (`RegistroAuditoria`):** responsável (nulo quando é script), ação, alvo, detalhe e data. A entidade é `@Immutable`, o repositório só oferece inclusão e consulta, e um gatilho no banco recusa `UPDATE` e `DELETE`.
+- **Auditoria (`RegistroAuditoria`):** responsável (nulo quando é script), ação, alvo, detalhe e data. A entidade é `@Immutable`, o repositório só oferece inclusão e consulta, e gatilhos no banco recusam `UPDATE`, `DELETE` e `TRUNCATE`.
 
 ## Módulo de atividades (questões e gabaritos)
 
@@ -399,6 +399,7 @@ Principais arquivos:
 - `V6__url_material_somente_http.sql` (URLs de materiais apenas `http`/`https`, contra XSS)
 - `V7__perfil_administracao_e_auditoria.sql` (perfil `ADMINISTRACAO` e auditoria administrativa imutável)
 - `V8__questoes_e_gabaritos.sql` (questões de aula, prática e ENEM; estrutura e gabarito em JSONB separados)
+- `V9__auditoria_sem_truncate.sql` (gatilho que recusa `TRUNCATE` na auditoria, que o gatilho por linha da V7 não pegava)
 
 A migration `V3` cria as tabelas:
 

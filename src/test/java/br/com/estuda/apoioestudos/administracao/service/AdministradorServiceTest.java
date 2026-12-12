@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -109,14 +111,21 @@ class AdministradorServiceTest {
     }
 
     @Test
-    @DisplayName("Auditoria é imutável: o banco recusa UPDATE e DELETE")
+    @DisplayName("Auditoria é imutável: o banco recusa UPDATE, DELETE e TRUNCATE")
     void auditoriaImutavel() {
         var conta = administradorService.criar("Equipe", "imutavel@estuda.dev", SENHA, "t");
         Long registro = auditoria.findByAlvoIdOrderByIdAsc(conta.getId()).getFirst().getId();
 
-        assertThatThrownBy(() -> jdbc.update(
-            "UPDATE tb_auditoria_administrativa SET detalhe = 'adulterado' WHERE id = ?", registro))
-            .isInstanceOf(DataAccessException.class)
-            .hasMessageContaining("não pode ser alterada");
+        for (String comando : List.of(
+            "UPDATE tb_auditoria_administrativa SET detalhe = 'adulterado' WHERE id = " + registro,
+            "DELETE FROM tb_auditoria_administrativa WHERE id = " + registro,
+            "TRUNCATE tb_auditoria_administrativa")) {
+            // Ponto de salvamento: no PostgreSQL, um erro invalida o resto da transação do teste.
+            jdbc.execute("SAVEPOINT antes");
+            assertThatThrownBy(() -> jdbc.execute(comando))
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("não pode ser alterada");
+            jdbc.execute("ROLLBACK TO SAVEPOINT antes");
+        }
     }
 }
