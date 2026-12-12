@@ -100,12 +100,7 @@ class UsuarioServiceTest {
     @Test
     @DisplayName("Autentica e emite token para credenciais válidas")
     void autenticarComCredenciaisValidas() {
-        Usuario usuario = new Usuario(
-            "Ana",
-            "ana@example.com",
-            "$2a$12$hash-ficticio",
-            TipoPerfil.ESTUDANTE
-        );
+        Usuario usuario = new Usuario("Ana", "ana@example.com", "$2a$12$hash-ficticio", TipoPerfil.ESTUDANTE);
         ReflectionTestUtils.setField(usuario, "id", 7L);
         when(usuarioRepository.buscarPorEmail("ana@example.com"))
             .thenReturn(Optional.of(usuario));
@@ -113,9 +108,7 @@ class UsuarioServiceTest {
         when(jwtService.gerarToken(any())).thenReturn("token-assinado");
         when(jwtService.getValidadeEmSegundos()).thenReturn(3600L);
 
-        var resposta = usuarioService.autenticar(
-            new LoginRequest("ANA@example.com", "senha-segura")
-        );
+        var resposta = usuarioService.autenticar(new LoginRequest("ANA@example.com", "senha-segura"));
 
         assertThat(resposta.usuarioId()).isEqualTo(7L);
         assertThat(resposta.token()).isEqualTo("token-assinado");

@@ -35,9 +35,7 @@ public class JwtService {
         @Value("${app.jwt.audience:estuda-publico}") String publico
     ) {
         if (validade.isZero() || validade.isNegative()) {
-            throw new IllegalArgumentException(
-                "A configuração app.jwt.expiration deve ser positiva."
-            );
+            throw new IllegalArgumentException("A configuração app.jwt.expiration deve ser positiva.");
         }
 
         this.chave = segredo == null || segredo.isBlank()
@@ -82,7 +80,5 @@ public class JwtService {
         return Long.valueOf(parser.parseSignedClaims(token).getPayload().getSubject());
     }
 
-    public long getValidadeEmSegundos() {
-        return validade.toSeconds();
-    }
+    public long getValidadeEmSegundos() { return validade.toSeconds(); }
 }

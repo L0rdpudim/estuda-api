@@ -20,16 +20,11 @@ public class EtapaEnsino extends EntidadeCatalogo {
     @Column(name = "ordem", nullable = false)
     private int ordem;
 
-    @OneToMany(
-        mappedBy = "etapaEnsino",
-        cascade = CascadeType.ALL,
-        orphanRemoval = true
-    )
+    @OneToMany(mappedBy = "etapaEnsino", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem ASC")
     private List<AnoEscolar> anosEscolares = new ArrayList<>();
 
-    protected EtapaEnsino() {
-    }
+    protected EtapaEnsino() {}
 
     public EtapaEnsino(String nome, int ordem) {
         this.nome = textoObrigatorio(nome, "O nome da etapa é obrigatório.");
@@ -43,15 +38,7 @@ public class EtapaEnsino extends EntidadeCatalogo {
         return anoEscolar;
     }
 
-    public String getNome() {
-        return nome;
-    }
-
-    public int getOrdem() {
-        return ordem;
-    }
-
-    public List<AnoEscolar> getAnosEscolares() {
-        return List.copyOf(anosEscolares);
-    }
+    public String getNome() { return nome; }
+    public int getOrdem() { return ordem; }
+    public List<AnoEscolar> getAnosEscolares() { return List.copyOf(anosEscolares); }
 }

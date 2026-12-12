@@ -40,16 +40,11 @@ public class Aula extends EntidadeCatalogo {
     @Column(name = "publicada_em")
     private Instant publicadaEm;
 
-    @OneToMany(
-        mappedBy = "aula",
-        cascade = CascadeType.ALL,
-        orphanRemoval = true
-    )
+    @OneToMany(mappedBy = "aula", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem ASC")
     private List<MaterialDidatico> materiais = new ArrayList<>();
 
-    protected Aula() {
-    }
+    protected Aula() {}
 
     Aula(String titulo, String descricao, int ordem) {
         this.titulo = textoObrigatorio(titulo, "O título da aula é obrigatório.");
@@ -76,17 +71,10 @@ public class Aula extends EntidadeCatalogo {
     }
 
     public MaterialDidatico adicionarMaterialVideo(String titulo, String url, int ordem) {
-        return adicionarMaterial(
-            new MaterialDidatico(TipoMaterialDidatico.VIDEO, titulo, null, url, ordem)
-        );
+        return adicionarMaterial(new MaterialDidatico(TipoMaterialDidatico.VIDEO, titulo, null, url, ordem));
     }
 
-    public MaterialDidatico adicionarReferencia(
-        String titulo,
-        String citacao,
-        String url,
-        int ordem
-    ) {
+    public MaterialDidatico adicionarReferencia(String titulo, String citacao, String url, int ordem) {
         return adicionarMaterial(
             new MaterialDidatico(TipoMaterialDidatico.REFERENCIA, titulo, citacao, url, ordem)
         );
@@ -98,31 +86,11 @@ public class Aula extends EntidadeCatalogo {
         return material;
     }
 
-    public Disciplina getDisciplina() {
-        return disciplina;
-    }
-
-    public String getTitulo() {
-        return titulo;
-    }
-
-    public String getDescricao() {
-        return descricao;
-    }
-
-    public int getOrdem() {
-        return ordem;
-    }
-
-    public SituacaoPublicacao getSituacao() {
-        return situacao;
-    }
-
-    public Instant getPublicadaEm() {
-        return publicadaEm;
-    }
-
-    public List<MaterialDidatico> getMateriais() {
-        return List.copyOf(materiais);
-    }
+    public Disciplina getDisciplina() { return disciplina; }
+    public String getTitulo() { return titulo; }
+    public String getDescricao() { return descricao; }
+    public int getOrdem() { return ordem; }
+    public SituacaoPublicacao getSituacao() { return situacao; }
+    public Instant getPublicadaEm() { return publicadaEm; }
+    public List<MaterialDidatico> getMateriais() { return List.copyOf(materiais); }
 }

@@ -31,11 +31,7 @@ class CatalogoEducacionalRepositoryTest {
         EtapaEnsino etapa = new EtapaEnsino("Ensino Médio", 1);
         var ano = etapa.adicionarAnoEscolar("1º ano", 1);
         var disciplina = ano.adicionarDisciplina("Matemática", 1);
-        var aula = disciplina.adicionarAula(
-            "Funções",
-            "Introdução a funções e seus gráficos.",
-            1
-        );
+        var aula = disciplina.adicionarAula("Funções", "Introdução a funções e seus gráficos.", 1);
         aula.adicionarMaterialTexto("Resumo", "Uma função relaciona dois conjuntos.", 1);
         aula.adicionarMaterialVideo("Aula em vídeo", "https://example.com/video", 2);
         aula.adicionarReferencia(

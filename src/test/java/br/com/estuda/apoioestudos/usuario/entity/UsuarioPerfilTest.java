@@ -24,10 +24,7 @@ class UsuarioPerfilTest {
         Usuario usuario = criarUsuario(TipoPerfil.PROFESSOR);
 
         assertEquals(TipoPerfil.PROFESSOR, usuario.getPerfil().getTipo());
-        assertEquals(
-            StatusValidacaoProfessor.PENDENTE,
-            usuario.getPerfil().getStatusValidacaoProfessor()
-        );
+        assertEquals(StatusValidacaoProfessor.PENDENTE, usuario.getPerfil().getStatusValidacaoProfessor());
     }
 
     @Test
@@ -35,14 +32,9 @@ class UsuarioPerfilTest {
     void statusDeValidacaoPodeSerAtualizado() {
         Usuario usuario = criarUsuario(TipoPerfil.PROFESSOR);
 
-        usuario.getPerfil().atualizarStatusValidacaoProfessor(
-            StatusValidacaoProfessor.VALIDADO
-        );
+        usuario.getPerfil().atualizarStatusValidacaoProfessor(StatusValidacaoProfessor.VALIDADO);
 
-        assertEquals(
-            StatusValidacaoProfessor.VALIDADO,
-            usuario.getPerfil().getStatusValidacaoProfessor()
-        );
+        assertEquals(StatusValidacaoProfessor.VALIDADO, usuario.getPerfil().getStatusValidacaoProfessor());
     }
 
     @Test
@@ -52,9 +44,7 @@ class UsuarioPerfilTest {
 
         assertThrows(
             IllegalStateException.class,
-            () -> usuario.getPerfil().atualizarStatusValidacaoProfessor(
-                StatusValidacaoProfessor.VALIDADO
-            )
+            () -> usuario.getPerfil().atualizarStatusValidacaoProfessor(StatusValidacaoProfessor.VALIDADO)
         );
     }
 
@@ -71,11 +61,6 @@ class UsuarioPerfilTest {
     }
 
     private Usuario criarUsuario(TipoPerfil tipoPerfil) {
-        return new Usuario(
-            "Usuário de teste",
-            "usuario@estuda.com",
-            "hash-da-senha",
-            tipoPerfil
-        );
+        return new Usuario("Usuário de teste", "usuario@estuda.com", "hash-da-senha", tipoPerfil);
     }
 }

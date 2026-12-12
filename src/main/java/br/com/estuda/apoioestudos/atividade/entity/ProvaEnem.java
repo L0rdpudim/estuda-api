@@ -22,8 +22,7 @@ public class ProvaEnem {
     @Column(name = "nome", nullable = false, length = 120)
     private String nome;
 
-    protected ProvaEnem() {
-    }
+    protected ProvaEnem() {}
 
     public ProvaEnem(int ano, String nome) {
         if (ano < 1998 || ano > Short.MAX_VALUE) {
@@ -36,15 +35,7 @@ public class ProvaEnem {
         this.nome = nome.trim();
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public int getAno() {
-        return ano;
-    }
-
-    public String getNome() {
-        return nome;
-    }
+    public Long getId() { return id; }
+    public int getAno() { return ano; }
+    public String getNome() { return nome; }
 }

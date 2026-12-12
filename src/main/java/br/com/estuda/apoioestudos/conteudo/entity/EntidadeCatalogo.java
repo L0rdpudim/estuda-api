@@ -13,9 +13,7 @@ public abstract class EntidadeCatalogo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
 
     static String textoObrigatorio(String valor, String mensagem) {
         if (valor == null || valor.isBlank()) {

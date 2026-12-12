@@ -101,9 +101,7 @@ public class UsuarioService {
 
     private void validarTamanhoSenha(String senha) {
         if (senha.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException(
-                "A senha deve possuir no máximo 72 bytes em UTF-8."
-            );
+            throw new IllegalArgumentException("A senha deve possuir no máximo 72 bytes em UTF-8.");
         }
     }
 

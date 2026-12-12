@@ -55,8 +55,7 @@ public class CatalogoEducacionalService {
 
     public List<DisciplinaResponse> listarDisciplinas(Long anoId) {
         return exigirPai(disciplinas.findByAnoEscolarIdOrderByOrdemAsc(anoId).stream()
-            .map(d -> new DisciplinaResponse(
-                d.getId(), d.getNome(), d.getDescricao(), d.getOrdem(), anoId))
+            .map(d -> new DisciplinaResponse(d.getId(), d.getNome(), d.getDescricao(), d.getOrdem(), anoId))
             .toList(), anos, anoId, "Ano escolar não encontrado.");
     }
 

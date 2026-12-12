@@ -35,16 +35,9 @@ public class MaterialDidatico extends EntidadeCatalogo {
     @Column(name = "ordem", nullable = false)
     private int ordem;
 
-    protected MaterialDidatico() {
-    }
+    protected MaterialDidatico() {}
 
-    MaterialDidatico(
-        TipoMaterialDidatico tipo,
-        String titulo,
-        String conteudo,
-        String url,
-        int ordem
-    ) {
+    MaterialDidatico(TipoMaterialDidatico tipo, String titulo, String conteudo, String url, int ordem) {
         this.tipo = Objects.requireNonNull(tipo, "O tipo do material é obrigatório.");
         this.titulo = textoObrigatorio(titulo, "O título do material é obrigatório.");
         this.ordem = validarOrdem(ordem);
@@ -77,27 +70,10 @@ public class MaterialDidatico extends EntidadeCatalogo {
         this.aula = aula;
     }
 
-    public Aula getAula() {
-        return aula;
-    }
-
-    public TipoMaterialDidatico getTipo() {
-        return tipo;
-    }
-
-    public String getTitulo() {
-        return titulo;
-    }
-
-    public String getConteudo() {
-        return conteudo;
-    }
-
-    public String getUrl() {
-        return url;
-    }
-
-    public int getOrdem() {
-        return ordem;
-    }
+    public Aula getAula() { return aula; }
+    public TipoMaterialDidatico getTipo() { return tipo; }
+    public String getTitulo() { return titulo; }
+    public String getConteudo() { return conteudo; }
+    public String getUrl() { return url; }
+    public int getOrdem() { return ordem; }
 }
