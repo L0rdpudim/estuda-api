@@ -2,7 +2,10 @@ package br.com.estuda.apoioestudos.conteudo.service;
 
 import static br.com.estuda.apoioestudos.conteudo.entity.SituacaoPublicacao.PUBLICADO;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
@@ -10,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.estuda.apoioestudos.common.RecursoNaoEncontradoException;
 import br.com.estuda.apoioestudos.conteudo.dto.AnoEscolarResponse;
+import br.com.estuda.apoioestudos.conteudo.entity.Disciplina;
 import br.com.estuda.apoioestudos.conteudo.dto.AulaConteudoResponse;
 import br.com.estuda.apoioestudos.conteudo.dto.AulaResponse;
 import br.com.estuda.apoioestudos.conteudo.dto.DisciplinaResponse;
@@ -85,6 +89,11 @@ public class CatalogoEducacionalService {
         if (!aulas.existsByIdAndSituacao(aulaId, PUBLICADO)) {
             throw new RecursoNaoEncontradoException("Aula não encontrada.");
         }
+    }
+
+    /** Para outros módulos: nome de cada disciplina existente entre as pedidas. */
+    public Map<Long, String> nomesDasDisciplinas(Collection<Long> ids) {
+        return disciplinas.findAllById(ids).stream().collect(Collectors.toMap(Disciplina::getId, Disciplina::getNome));
     }
 
     public void exigirDisciplina(Long disciplinaId) {

@@ -102,6 +102,8 @@ public class Tentativa {
 
 
     public TipoAtividade getTipo() { return tipo; }
+    public Long getAulaId() { return aulaId; }
+    public Long getDisciplinaId() { return disciplinaId; }
 
 
 
@@ -110,5 +112,6 @@ public class Tentativa {
     public Integer getAcertos() { return acertos; }
     public Integer getTotal() { return total; }
     public BigDecimal getNota() { return nota; }
+    public List<Long> getQuestoes() { return List.copyOf(questoes); }
 
 }

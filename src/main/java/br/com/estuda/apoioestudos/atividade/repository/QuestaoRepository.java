@@ -1,5 +1,6 @@
 package br.com.estuda.apoioestudos.atividade.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,4 +24,14 @@ public interface QuestaoRepository extends JpaRepository<Questao, Long> {
         ORDER BY random() LIMIT :quantidade
         """, nativeQuery = true)
     List<Questao> sortearPratica(Long disciplinaId, int quantidade);
+
+    /** Aulas publicadas com questões publicadas, das disciplinas pedidas, na ordem (P2). */
+    @Query("""
+        select distinct new br.com.estuda.apoioestudos.atividade.repository.AulaComQuestoes(
+            a.disciplina.id, a.id, a.titulo, a.ordem)
+        from Questao q join q.aula a
+        where q.situacao = :publicado and a.situacao = :publicado and a.disciplina.id in :disciplinas
+        order by a.ordem
+        """)
+    List<AulaComQuestoes> aulasComQuestoes(Collection<Long> disciplinas, SituacaoPublicacao publicado);
 }

@@ -61,6 +61,9 @@ public class RespostaTentativa {
     }
 
     public Long getId() { return id; }
+    public Long getQuestaoId() { return questaoId; }
+    public String getResposta() { return resposta; }
+    public String getCorrecao() { return correcao; }
 
 
 
