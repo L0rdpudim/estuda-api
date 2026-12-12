@@ -62,7 +62,7 @@ Também é possível executar o comando abaixo pelo Query Tool do pgAdmin ou pel
 CREATE DATABASE estuda;
 ```
 
-**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); a `V9` impede o `TRUNCATE` da auditoria; a `V10` cria as tentativas (`tb_tentativa`, `tb_tentativa_questao` e `tb_resposta_tentativa`), protegidas contra alteração e exclusão; a `V11` exige o número de cada questão do ENEM na prova, sem repetir; a `V12` cria a validação docente (`tb_solicitacao_validacao` e `tb_documento_validacao`), com gatilhos que tornam a decisão definitiva e só permitem apagar o conteúdo dos documentos; e a `V13` dá a cada aula uma `chave` única (ex.: `refracao-da-luz`), que o site usa para ligar a aula à sua teoria e às simulações.
+**Não é necessário criar tabelas manualmente.** Ao iniciar a aplicação, o Flyway executa as migrations localizadas em `src/main/resources/db/migration`. A `V2` cria `tb_usuario` e `tb_perfil_usuario`; a `V3` cria o catálogo (`tb_etapa_ensino`, `tb_ano_escolar`, `tb_disciplina`, `tb_aula` e `tb_material_didatico`); a `V4` adiciona o estado de publicação das aulas; a `V5` remove a tabela `tb_teste_conexao`, criada pela `V1` só para validar o Flyway; a `V6` restringe as URLs de materiais a `http`/`https`; a `V7` cria o perfil interno de administração e a auditoria administrativa; a `V8` cria as questões (`tb_questao`) e as provas do ENEM (`tb_prova_enem`); a `V9` impede o `TRUNCATE` da auditoria; a `V10` cria as tentativas (`tb_tentativa`, `tb_tentativa_questao` e `tb_resposta_tentativa`), protegidas contra alteração e exclusão; a `V11` exige o número de cada questão do ENEM na prova, sem repetir; a `V12` cria a validação docente (`tb_solicitacao_validacao` e `tb_documento_validacao`), com gatilhos que tornam a decisão definitiva e só permitem apagar o conteúdo dos documentos; e a `V13` dá a cada aula uma `chave` única (ex.: `refracao-da-luz`), que o site usa para ligar a aula à sua teoria e às simulações; e a `V14` cria as preferências do questionário de personalização (`tb_preferencia_estudo`, com as disciplinas e metodologias em tabelas próprias).
 
 Depois das migrations, o Flyway aplica o **conteúdo inicial** do site (`src/main/resources/db/conteudo/R__conteudo_inicial.sql`): etapas, anos (1º ao 9º do Fundamental, 1º ao 3º do Médio), disciplinas, as aulas *Alfabeto e Letras*, *Refração da Luz* e *Lentes* com suas referências, as questões fixas dessas aulas e a prática de Física do 3º ano. A carga só insere o que falta e nunca altera questões já gravadas. Se o banco já tiver um catálogo que ocupe as mesmas posições (mesma `ordem` ou nome), a aplicação **não sobe** e explica o conflito em `Conteudo inicial incompleto`, sem gravar nada pela metade: reorganize ou apague esse catálogo antes. Os testes automatizados não carregam esse conteúdo (há um teste próprio para ele). O Hibernate está configurado para validar o mapeamento, não para atualizar a estrutura automaticamente.
 
@@ -222,7 +222,7 @@ As aulas trazem também a `chave` (V13). O detalhe de uma aula retorna os materi
 
 ### Acesso pelo site (CORS)
 
-O site (pasta `web`) roda em outro endereço, então a API pública só aceita chamadas do navegador vindas dos endereços em `CORS_ORIGENS` (separados por vírgula, sem curinga nem caminho: ex. `https://estuda.exemplo`). Vazio, nenhum site de outra origem acessa a API. No perfil `local`, o padrão é `http://localhost:5500,http://127.0.0.1:5500`. Só `GET` e `POST` com `Authorization` e `Content-Type` são liberados, e sem cookies: o token vai no cabeçalho. A instância administrativa não tem CORS.
+O site (pasta `web`) roda em outro endereço, então a API pública só aceita chamadas do navegador vindas dos endereços em `CORS_ORIGENS` (separados por vírgula, sem curinga nem caminho: ex. `https://estuda.exemplo`). Vazio, nenhum site de outra origem acessa a API. No perfil `local`, o padrão é `http://localhost:5500,http://127.0.0.1:5500`. Só `GET`, `POST` e `PUT` com `Authorization` e `Content-Type` são liberados, e sem cookies: o token vai no cabeçalho. A instância administrativa não tem CORS.
 
 ### Encerrar a aplicação
 
@@ -339,6 +339,22 @@ psql -U postgres -d estuda -f scripts\db\usuarios-banco.sql
 ```
 
 Defina as senhas dos dois usuários com `\password` no `psql`. Com usuários restritos, as instâncias sobem com `FLYWAY_ENABLED=false`: as migrations e o comando `criar-admin` rodam com o dono do banco, na implantação. Em desenvolvimento, nada disso é obrigatório: as duas instâncias funcionam com o usuário `postgres`.
+
+## Questionário de personalização
+
+Opcional e só para estudantes (RN-017 a RN-019; professores recebem `403` e nada é gravado para eles). Sem resposta, o questionário está `PENDENTE` e o site o oferece logo após o login.
+
+| Método | Endpoint | Finalidade |
+|---|---|---|
+| `GET` | `/api/v1/preferencias` | Situação (`PENDENTE`, `RESPONDIDO` ou `IGNORADO`) e respostas |
+| `PUT` | `/api/v1/preferencias` | Responde ou atualiza; substitui todas as respostas anteriores |
+| `POST` | `/api/v1/preferencias/ignorar` | Ignora (`204`); depois de responder, `409` |
+
+```json
+{ "anoEscolarId": 12, "disciplinaIds": [31, 32], "metodologias": ["VIDEO", "ATIVIDADES_PRATICAS"], "interesseEnem": true }
+```
+
+Só `interesseEnem` é obrigatório. As disciplinas de interesse precisam ser do ano escolhido (até 20), e as metodologias são `TEXTO`, `VIDEO` e `ATIVIDADES_PRATICAS`.
 
 ## Site (pasta `web`)
 

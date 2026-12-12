@@ -41,6 +41,10 @@ GRANT UPDATE (situacao, documentos_excluidos_em) ON tb_solicitacao_validacao TO 
 GRANT INSERT ON tb_documento_validacao TO estuda_publico;
 GRANT SELECT (id, solicitacao_id) ON tb_documento_validacao TO estuda_publico;
 GRANT UPDATE (chave_cifrada, conteudo_cifrado) ON tb_documento_validacao TO estuda_publico;
+-- Preferências do questionário (#017): o estudante responde, ignora e atualiza; atualizar troca as listas
+-- (DELETE só nas tabelas das listas). A administração não lê preferências: não precisa delas.
+GRANT SELECT, INSERT, UPDATE ON tb_preferencia_estudo TO estuda_publico;
+GRANT SELECT, INSERT, DELETE ON tb_preferencia_disciplina, tb_preferencia_metodologia TO estuda_publico;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO estuda_publico;
 
 -- Instância administrativa: consulta contas e atualiza perfis (validação de professores, #014);

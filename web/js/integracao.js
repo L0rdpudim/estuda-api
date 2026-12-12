@@ -10,6 +10,7 @@
 
   let catalogo = { pronto: false, erro: null };
   const aulaDaLicao = {};          // lessonId → { aulaId, disciplinaId }
+  const anosDoCatalogo = [];       // escolaridade do questionário: { id, nome, etapa, disciplinas }
   let progressoDasAulas = null;    // aulaId → situação na API (só estudante logado)
   let redesenhar = () => {};
 
@@ -57,6 +58,8 @@
     for (const { etapa, ano, comAulas } of porEtapa.flat()) {
       const fundamental = /fundamental/i.test(etapa.nome);
       const chaveAno = fundamental ? `ef-${ano.ordem}` : String(ano.ordem);
+      anosDoCatalogo.push({ id: ano.id, nome: ano.nome, etapa: etapa.nome, ordem: [etapa.ordem, ano.ordem],
+        disciplinas: comAulas.map(({ d }) => ({ id: d.id, nome: d.nome })) });
       studyData[chaveAno] = comAulas.map(({ d, aulas }) => ({
         name: d.nome,
         disciplinaId: d.id,
@@ -184,11 +187,93 @@
     const perfil = sessao.tipoPerfil === "PROFESSOR" ? "Professor" : "Estudante";
     area.replaceChildren(
       el("span", { class: "account-name" }, el("strong", { text: sessao.nome }), el("small", { text: perfil })),
+      sessao.tipoPerfil === "ESTUDANTE"
+        ? el("button", { type: "button", class: "account-button", text: "Preferências", onclick: () => abrirQuestionario() })
+        : null,
       el("button", { type: "button", class: "account-button", text: "Sair", onclick: () => api.sair() }));
   }
 
-  function avisar(texto) {
+  /* ---------- Questionário de personalização (#017, RN-017 a RN-019) ---------- */
+  const METODOLOGIAS = [["TEXTO", "Textos"], ["VIDEO", "Vídeos"], ["ATIVIDADES_PRATICAS", "Atividades práticas"]];
+
+  // primeiroAcesso: aberto logo após o login; "Agora não" registra que o estudante ignorou (RN-018).
+  async function abrirQuestionario(primeiroAcesso = false) {
+    let atual;
+    try {
+      atual = await api.preferencias();
+    } catch (e) {
+      if (!primeiroAcesso) avisar(e.message);
+      return;
+    }
+    if (primeiroAcesso && atual.situacao !== "PENDENTE") return;
+    document.getElementById("preferencesDialog")?.remove();
+
+    const anos = [...anosDoCatalogo].sort((a, b) => a.ordem[0] - b.ordem[0] || a.ordem[1] - b.ordem[1]);
+    const selecaoAno = el("select", { name: "ano" }, el("option", { value: "", text: "Prefiro não informar" }),
+      anos.map((a) => el("option", { value: String(a.id), text: `${a.nome} · ${a.etapa}` })));
+    selecaoAno.value = atual.anoEscolar ? String(atual.anoEscolar.id) : "";
+    const marcadas = new Set((atual.disciplinas || []).map((d) => d.id));
+    const disciplinas = el("div", { class: "preferences-options" });
+    const desenharDisciplinas = () => {
+      const ano = anos.find((a) => String(a.id) === selecaoAno.value);
+      disciplinas.replaceChildren(...(ano?.disciplinas.length
+        ? ano.disciplinas.map((d) => el("label", {}, el("input", { type: "checkbox", name: "disciplina", value: String(d.id), checked: marcadas.has(d.id) }), el("span", { text: d.nome })))
+        : [el("small", { class: "muted-intro", text: ano ? "Este ano ainda não tem disciplinas." : "Escolha o ano para ver as disciplinas." })]));
+    };
+    selecaoAno.addEventListener("change", () => { marcadas.clear(); desenharDisciplinas(); });
+    desenharDisciplinas();
+    const metodologias = el("div", { class: "preferences-options" }, METODOLOGIAS.map(([valor, rotulo]) =>
+      el("label", {}, el("input", { type: "checkbox", name: "metodologia", value: valor, checked: (atual.metodologias || []).includes(valor) }), el("span", { text: rotulo }))));
+    const enem = el("div", { class: "preferences-options" }, [["true", "Sim"], ["false", "Não"]].map(([valor, rotulo]) =>
+      el("label", {}, el("input", { type: "radio", name: "enem", value: valor, required: true, checked: atual.interesseEnem === (valor === "true") }), el("span", { text: rotulo }))));
+    const retorno = el("div", { class: "account-feedback", "aria-live": "polite" });
+    const salvar = el("button", { type: "submit", class: "primary-button", text: "Salvar preferências" });
+    const depois = el("button", { type: "button", class: "secondary-button", text: primeiroAcesso ? "Agora não" : "Fechar" });
+
+    const form = el("form", { class: "account-form", novalidate: true },
+      el("p", { class: "muted-intro", text: "Opcional: ajuda o Estuda a sugerir conteúdos para você. Dá para mudar quando quiser em “Preferências”." }),
+      el("label", {}, el("span", { text: "Ano escolar" }), selecaoAno),
+      el("fieldset", { class: "account-profile preferences-group" }, el("legend", { text: "Disciplinas de interesse" }), disciplinas),
+      el("fieldset", { class: "account-profile preferences-group" }, el("legend", { text: "Como você prefere estudar?" }), metodologias),
+      el("fieldset", { class: "account-profile preferences-group" }, el("legend", { text: "Quer praticar com questões do ENEM?" }), enem),
+      retorno, el("div", { class: "quiz-actions" }, salvar, depois));
+    const dialogo = el("dialog", { class: "account-dialog", id: "preferencesDialog", "aria-labelledby": "preferencesTitle" },
+      el("div", { class: "account-dialog-head" }, el("h2", { id: "preferencesTitle", text: "Suas preferências de estudo" })), form);
+    document.body.append(dialogo);
+
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const interesse = form.querySelector('input[name="enem"]:checked');
+      if (!interesse) { retorno.replaceChildren(mensagem("feedback-incorrect", "Responda se quer praticar com o ENEM.")); return; }
+      salvar.disabled = true;
+      retorno.replaceChildren(carregando("Salvando…"));
+      try {
+        await api.salvarPreferencias({
+          anoEscolarId: selecaoAno.value ? Number(selecaoAno.value) : null,
+          disciplinaIds: [...form.querySelectorAll('input[name="disciplina"]:checked')].map((i) => Number(i.value)),
+          metodologias: [...form.querySelectorAll('input[name="metodologia"]:checked')].map((i) => i.value),
+          interesseEnem: interesse.value === "true"
+        });
+        dialogo.close();
+        avisar("Preferências salvas.", true);
+      } catch (e) {
+        salvar.disabled = false;
+        retorno.replaceChildren(erro(e));
+      }
+    });
+    depois.addEventListener("click", async () => {
+      if (primeiroAcesso) {
+        try { await api.ignorarQuestionario(); } catch (_) { /* Ignorar nunca bloqueia o uso (RN-018). */ }
+      }
+      dialogo.close();
+    });
+    dialogo.addEventListener("close", () => dialogo.remove());
+    dialogo.showModal();
+  }
+
+  function avisar(texto, sucesso = false) {
     const aviso = document.getElementById("sessionNotice");
+    aviso.classList.toggle("session-notice-ok", sucesso);
     aviso.replaceChildren(el("span", { text: texto }),
       el("button", { type: "button", class: "session-notice-close", "aria-label": "Fechar aviso", text: "×", onclick: () => { aviso.hidden = true; } }));
     aviso.hidden = false;
@@ -411,6 +496,7 @@
       if (motivo === "expirada") avisar("Sua sessão terminou. Entre novamente para continuar respondendo.");
       await carregarProgresso();
       redesenhar();
+      if (motivo === "entrou" && api.sessao()?.tipoPerfil === "ESTUDANTE") abrirQuestionario(true);
     });
     try {
       await Promise.all([carregarCatalogo(studyData, lessons), carregarProgresso()]);
