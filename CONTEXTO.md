@@ -337,7 +337,9 @@ O módulo está em:
 - **`QuestaoResponse`:** o que o estudante vê antes de responder: id, formato, enunciado e estrutura. Sem gabarito e sem explicação.
 - **Banco (V8):** restrições repetem as regras principais (formato de questão de aula, ENEM com prova, JSON como objeto) e as chaves estrangeiras não têm cascata, para não perder questões usadas em tentativas.
 - **Correção (`corrigir`):** cada record de formato corrige uma `Resposta` e devolve uma `Correcao` (certo/errado por campo, gabarito a exibir, `acertos`, `total`, `correta` e `nota` com duas casas). Números aceitam vírgula ou ponto e usam a tolerância cadastrada; textos são comparados sem maiúsculas, acentos e espaços extras (`Validacao`).
-- **`AtividadeService`:** questões fixas da aula publicada, sorteio de prática (`ORDER BY random()`, de 1 a 20, sem repetição) e verificação. Só conteúdo publicado; questão de aula em rascunho responde 404. Ainda não grava tentativas (#011).
+- **`AtividadeService`:** questões fixas da aula publicada, sorteio de prática (`ORDER BY random()`, de 1 a 20, sem repetição) e a verificação avulsa, que é só de professores (RN-039; estudante → 403). Só conteúdo publicado; questão de aula em rascunho responde 404.
+- **Tentativas (`Tentativa`, `RespostaTentativa`, `TentativaService`, `TentativaController`):** a tentativa é a sessão (RN-027). `iniciar` (só estudantes) grava as questões apresentadas em `tb_tentativa_questao` (`@ElementCollection` com `@OrderColumn`); `verificar` aceita só questões da tentativa, uma vez cada (D7; a chave única `(tentativa_id, questao_id)` garante isso no banco), e grava a resposta e a correção em JSONB; `finalizar` calcula `acertos`, `total` e `nota` (média das notas; não verificadas valem 0). A tentativa é buscada com trava (`PESSIMISTIC_WRITE`) e só pelo dono: a de outro estudante responde 404. Vínculos por ID, sem navegar por outros módulos.
+- **Erros novos em `common`:** `ConflitoException` (409, ex.: questão já verificada, tentativa finalizada) e `AcaoNaoPermitidaException` (403 com motivo, ex.: professor iniciando tentativa).
 - **`AtividadeController`** (`@Profile("!admin")`): `GET /api/v1/aulas/{id}/questoes`, `GET /api/v1/disciplinas/{id}/pratica` e `POST /api/v1/questoes/{id}/verificacao`, todos autenticados pela regra `anyRequest().authenticated()` da cadeia pública.
 - **`RecursoNaoEncontradoException`** (em `common`, antiga `CatalogoNaoEncontradoException`): 404 do catálogo e das atividades. O catálogo oferece `exigirAulaPublicada` e `exigirDisciplina` para outros módulos, sem expor os repositories.
 - As regras completas estão na documentação interna (nota "Formatos de questão e correção").
@@ -404,6 +406,7 @@ Principais arquivos:
 - `V7__perfil_administracao_e_auditoria.sql` (perfil `ADMINISTRACAO` e auditoria administrativa imutável)
 - `V8__questoes_e_gabaritos.sql` (questões de aula, prática e ENEM; estrutura e gabarito em JSONB separados)
 - `V9__auditoria_sem_truncate.sql` (gatilho que recusa `TRUNCATE` na auditoria, que o gatilho por linha da V7 não pegava)
+- `V10__tentativas.sql` (tentativas, questões apresentadas e respostas verificadas; gatilhos impedem alterar e apagar, exceto a finalização)
 
 A migration `V3` cria as tabelas:
 

@@ -41,6 +41,16 @@ public class ApiExceptionHandler {
         return resposta(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
+    @ExceptionHandler(ConflitoException.class)
+    ResponseEntity<Map<String, String>> conflitoDeEstado(ConflitoException e) {
+        return resposta(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(AcaoNaoPermitidaException.class)
+    ResponseEntity<Map<String, String>> acaoNaoPermitida(AcaoNaoPermitidaException e) {
+        return resposta(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<Map<String, String>> dadosInvalidos(MethodArgumentNotValidException e) {
         return resposta(HttpStatus.BAD_REQUEST, e.getBindingResult().getFieldErrors().stream()
