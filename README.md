@@ -66,6 +66,8 @@ Abra `http://localhost:5500`, entre em **Ensino Médio → 3º ano → Física �
 | ENEM no site | Telas para as provas e o sorteio que a API já oferece |
 | Painel de acompanhamento (#023) | Evolução do estudante ao longo do tempo |
 | Operação (#025, #027) | Metas mensuráveis de desempenho e disponibilidade; acesso administrativo reforçado (2º fator) |
+| ChatBot | Tirar dúvidas durante a aula, usando o conteúdo da própria aula e sem entregar a resposta antes da verificação |
+| Ensino técnico | Aulas das disciplinas técnicas (a primeira, *Sistemas de Microcontroladores*, já está no catálogo) |
 | Recomendações adaptativas | Trilha que se ajusta pelo desempenho (RN-021, fora do MVP) |
 
 ## Sumário técnico
