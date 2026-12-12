@@ -3,7 +3,6 @@ package br.com.estuda.apoioestudos.conteudo.controller;
 import java.util.List;
 
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,27 +28,27 @@ public class CatalogoEducacionalController {
     }
 
     @GetMapping("/etapas")
-    public ResponseEntity<List<EtapaEnsinoResponse>> listarEtapas() {
-        return ResponseEntity.ok(catalogoService.listarEtapas());
+    public List<EtapaEnsinoResponse> listarEtapas() {
+        return catalogoService.listarEtapas();
     }
 
     @GetMapping("/etapas/{etapaId}/anos")
-    public ResponseEntity<List<AnoEscolarResponse>> listarAnos(@PathVariable Long etapaId) {
-        return ResponseEntity.ok(catalogoService.listarAnos(etapaId));
+    public List<AnoEscolarResponse> listarAnos(@PathVariable Long etapaId) {
+        return catalogoService.listarAnos(etapaId);
     }
 
     @GetMapping("/anos/{anoId}/disciplinas")
-    public ResponseEntity<List<DisciplinaResponse>> listarDisciplinas(@PathVariable Long anoId) {
-        return ResponseEntity.ok(catalogoService.listarDisciplinas(anoId));
+    public List<DisciplinaResponse> listarDisciplinas(@PathVariable Long anoId) {
+        return catalogoService.listarDisciplinas(anoId);
     }
 
     @GetMapping("/disciplinas/{disciplinaId}/aulas")
-    public ResponseEntity<List<AulaResponse>> listarAulas(@PathVariable Long disciplinaId) {
-        return ResponseEntity.ok(catalogoService.listarAulas(disciplinaId));
+    public List<AulaResponse> listarAulas(@PathVariable Long disciplinaId) {
+        return catalogoService.listarAulas(disciplinaId);
     }
 
     @GetMapping("/aulas/{aulaId}")
-    public ResponseEntity<AulaConteudoResponse> consultarAula(@PathVariable Long aulaId) {
-        return ResponseEntity.ok(catalogoService.consultarAula(aulaId));
+    public AulaConteudoResponse consultarAula(@PathVariable Long aulaId) {
+        return catalogoService.consultarAula(aulaId);
     }
 }

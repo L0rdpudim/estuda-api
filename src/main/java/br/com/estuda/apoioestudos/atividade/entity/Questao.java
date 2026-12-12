@@ -83,8 +83,7 @@ public class Questao {
     @Transient
     private DefinicaoQuestao definicao;
 
-    protected Questao() {
-    }
+    protected Questao() {}
 
     private Questao(UsoQuestao uso, Disciplina disciplina, String enunciado, String explicacao,
         DefinicaoQuestao definicao) {
@@ -147,53 +146,20 @@ public class Questao {
         return definicao;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public FormatoQuestao getFormato() {
-        return formato;
-    }
-
-    public UsoQuestao getUso() {
-        return uso;
-    }
-
-    public Disciplina getDisciplina() {
-        return disciplina;
-    }
-
-    public Aula getAula() {
-        return aula;
-    }
-
-    public ProvaEnem getProvaEnem() {
-        return provaEnem;
-    }
-
-    public Integer getOrdem() {
-        return ordem;
-    }
-
-    public String getEnunciado() {
-        return enunciado;
-    }
+    public Long getId() { return id; }
+    public FormatoQuestao getFormato() { return formato; }
+    public UsoQuestao getUso() { return uso; }
+    public Disciplina getDisciplina() { return disciplina; }
+    public Aula getAula() { return aula; }
+    public ProvaEnem getProvaEnem() { return provaEnem; }
+    public Integer getOrdem() { return ordem; }
+    public String getEnunciado() { return enunciado; }
 
     /** Exibida só depois da verificação (D7). */
-    public String getExplicacao() {
-        return explicacao;
-    }
+    public String getExplicacao() { return explicacao; }
 
     /** JSON do que o estudante vê; nunca contém o gabarito. */
-    public String getEstrutura() {
-        return estrutura;
-    }
-
-    public SituacaoPublicacao getSituacao() {
-        return situacao;
-    }
-
-    public Instant getPublicadaEm() {
-        return publicadaEm;
-    }
+    public String getEstrutura() { return estrutura; }
+    public SituacaoPublicacao getSituacao() { return situacao; }
+    public Instant getPublicadaEm() { return publicadaEm; }
 }

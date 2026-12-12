@@ -67,8 +67,7 @@ public class Tentativa {
     @Column(name = "questao_id", nullable = false)
     private List<Long> questoes = new ArrayList<>();
 
-    protected Tentativa() {
-    }
+    protected Tentativa() {}
 
     public Tentativa(Long estudanteId, TipoAtividade tipo, Long aulaId, Long disciplinaId, List<Long> questoes) {
         if (questoes == null || questoes.isEmpty()) {
@@ -98,51 +97,18 @@ public class Tentativa {
         finalizadaEm = Instant.now();
     }
 
-    public boolean isFinalizada() {
-        return finalizadaEm != null;
-    }
+    public boolean isFinalizada() { return finalizadaEm != null; }
+    public Long getId() { return id; }
 
-    public Long getId() {
-        return id;
-    }
 
-    public Long getEstudanteId() {
-        return estudanteId;
-    }
+    public TipoAtividade getTipo() { return tipo; }
 
-    public TipoAtividade getTipo() {
-        return tipo;
-    }
 
-    public Long getAulaId() {
-        return aulaId;
-    }
 
-    public Long getDisciplinaId() {
-        return disciplinaId;
-    }
+    public Instant getIniciadaEm() { return iniciadaEm; }
+    public Instant getFinalizadaEm() { return finalizadaEm; }
+    public Integer getAcertos() { return acertos; }
+    public Integer getTotal() { return total; }
+    public BigDecimal getNota() { return nota; }
 
-    public Instant getIniciadaEm() {
-        return iniciadaEm;
-    }
-
-    public Instant getFinalizadaEm() {
-        return finalizadaEm;
-    }
-
-    public Integer getAcertos() {
-        return acertos;
-    }
-
-    public Integer getTotal() {
-        return total;
-    }
-
-    public BigDecimal getNota() {
-        return nota;
-    }
-
-    public List<Long> getQuestoes() {
-        return List.copyOf(questoes);
-    }
 }

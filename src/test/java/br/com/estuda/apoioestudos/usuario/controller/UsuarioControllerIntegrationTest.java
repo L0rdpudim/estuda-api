@@ -67,17 +67,12 @@ class UsuarioControllerIntegrationTest {
             .buscarPorEmail("professor-auth@example.com")
             .orElseThrow();
         assertThat(usuarioCadastrado.getSenhaHash()).isNotEqualTo("senha-segura-123");
-        assertThat(passwordEncoder.matches(
-            "senha-segura-123",
-            usuarioCadastrado.getSenhaHash()
-        )).isTrue();
+        assertThat(passwordEncoder.matches("senha-segura-123", usuarioCadastrado.getSenhaHash())).isTrue();
 
         mockMvc.perform(get("/api/v1/auth/me")
                 .header("Authorization", "Bearer " + tokenPendente))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.permissoes").value(org.hamcrest.Matchers.contains(
-                "ROLE_ESTUDANTE"
-            )));
+            .andExpect(jsonPath("$.permissoes").value(org.hamcrest.Matchers.contains("ROLE_ESTUDANTE")));
 
         mockMvc.perform(get("/api/v1/professores/test-access")
                 .header("Authorization", "Bearer " + tokenPendente))
@@ -91,9 +86,7 @@ class UsuarioControllerIntegrationTest {
 
         var usuario = usuarioRepository.buscarPorEmail("professor-auth@example.com")
             .orElseThrow();
-        usuario.getPerfil().atualizarStatusValidacaoProfessor(
-            StatusValidacaoProfessor.VALIDADO
-        );
+        usuario.getPerfil().atualizarStatusValidacaoProfessor(StatusValidacaoProfessor.VALIDADO);
         usuarioRepository.saveAndFlush(usuario);
 
         // A validação vale na hora, mesmo para o token emitido quando o professor era pendente.

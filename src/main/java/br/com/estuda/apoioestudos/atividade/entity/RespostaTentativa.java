@@ -47,8 +47,7 @@ public class RespostaTentativa {
     @Column(name = "verificada_em", nullable = false)
     private Instant verificadaEm;
 
-    protected RespostaTentativa() {
-    }
+    protected RespostaTentativa() {}
 
     public RespostaTentativa(Long tentativaId, Long questaoId, String resposta, String correcao, boolean correta,
         BigDecimal nota) {
@@ -61,35 +60,13 @@ public class RespostaTentativa {
         this.verificadaEm = Instant.now();
     }
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
 
-    public Long getTentativaId() {
-        return tentativaId;
-    }
 
-    public Long getQuestaoId() {
-        return questaoId;
-    }
 
-    public String getResposta() {
-        return resposta;
-    }
 
-    public String getCorrecao() {
-        return correcao;
-    }
 
-    public boolean isCorreta() {
-        return correta;
-    }
+    public boolean isCorreta() { return correta; }
+    public BigDecimal getNota() { return nota; }
 
-    public BigDecimal getNota() {
-        return nota;
-    }
-
-    public Instant getVerificadaEm() {
-        return verificadaEm;
-    }
 }

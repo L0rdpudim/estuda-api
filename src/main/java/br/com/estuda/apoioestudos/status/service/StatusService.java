@@ -8,9 +8,6 @@ import br.com.estuda.apoioestudos.status.dto.StatusResponse;
 public class StatusService {
 
     public StatusResponse getStatus() {
-        return new StatusResponse(
-            "online",
-            "API funcionando corretamente"
-        );
+        return new StatusResponse("online", "API funcionando corretamente");
     }
 }

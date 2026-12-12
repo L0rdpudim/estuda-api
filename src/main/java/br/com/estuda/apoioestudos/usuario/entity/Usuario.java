@@ -50,9 +50,7 @@ public class Usuario {
     )
     private PerfilUsuario perfil;
 
-    protected Usuario() {
-        // Construtor exigido pelo JPA.
-    }
+    protected Usuario() {}
 
     public Usuario(String nome, String email, String senhaHash, TipoPerfil tipoPerfil) {
         this.nome = textoObrigatorio(nome, "O nome é obrigatório.");
@@ -80,25 +78,11 @@ public class Usuario {
         this.atualizadoEm = Instant.now();
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public String getNome() {
-        return nome;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public String getSenhaHash() {
-        return senhaHash;
-    }
-
-    public boolean isAtivo() {
-        return ativo;
-    }
+    public Long getId() { return id; }
+    public String getNome() { return nome; }
+    public String getEmail() { return email; }
+    public String getSenhaHash() { return senhaHash; }
+    public boolean isAtivo() { return ativo; }
 
     /**
      * Conta ativa e de perfil público. Contas de administração não entram pela API pública
@@ -108,15 +92,8 @@ public class Usuario {
         return ativo && perfil.getTipo() != TipoPerfil.ADMINISTRACAO;
     }
 
-    public Instant getCriadoEm() {
-        return criadoEm;
-    }
+    public Instant getCriadoEm() { return criadoEm; }
 
-    public Instant getAtualizadoEm() {
-        return atualizadoEm;
-    }
 
-    public PerfilUsuario getPerfil() {
-        return perfil;
-    }
+    public PerfilUsuario getPerfil() { return perfil; }
 }

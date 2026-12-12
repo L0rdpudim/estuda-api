@@ -11,10 +11,7 @@ import br.com.estuda.apoioestudos.conteudo.entity.SituacaoPublicacao;
 
 public interface AulaRepository extends JpaRepository<Aula, Long> {
 
-    List<Aula> findByDisciplinaIdAndSituacaoOrderByOrdemAsc(
-        Long disciplinaId,
-        SituacaoPublicacao situacao
-    );
+    List<Aula> findByDisciplinaIdAndSituacaoOrderByOrdemAsc(Long disciplinaId, SituacaoPublicacao situacao);
 
     @EntityGraph(attributePaths = "materiais")
     Optional<Aula> findWithMateriaisByIdAndSituacao(Long id, SituacaoPublicacao situacao);

@@ -19,7 +19,5 @@ public class StatusController {
     }
 
     @GetMapping("/status")
-    public ResponseEntity<StatusResponse> getStatus() {
-        return ResponseEntity.ok(statusService.getStatus());
-    }
+    public ResponseEntity<StatusResponse> getStatus() { return ResponseEntity.ok(statusService.getStatus()); }
 }

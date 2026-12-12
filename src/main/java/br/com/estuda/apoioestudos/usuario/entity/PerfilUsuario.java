@@ -34,9 +34,7 @@ public class PerfilUsuario {
     @Column(name = "status_validacao_professor", length = 20)
     private StatusValidacaoProfessor statusValidacaoProfessor;
 
-    protected PerfilUsuario() {
-        // Construtor exigido pelo JPA.
-    }
+    protected PerfilUsuario() {}
 
     PerfilUsuario(Usuario usuario, TipoPerfil tipo) {
         this.usuario = Objects.requireNonNull(usuario, "O usuário é obrigatório.");
@@ -49,9 +47,7 @@ public class PerfilUsuario {
 
     public void atualizarStatusValidacaoProfessor(StatusValidacaoProfessor novoStatus) {
         if (tipo != TipoPerfil.PROFESSOR) {
-            throw new IllegalStateException(
-                "Somente perfis de professor possuem status de validação."
-            );
+            throw new IllegalStateException("Somente perfis de professor possuem status de validação.");
         }
 
         this.statusValidacaoProfessor = Objects.requireNonNull(
@@ -60,19 +56,9 @@ public class PerfilUsuario {
         );
     }
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
 
-    public Usuario getUsuario() {
-        return usuario;
-    }
 
-    public TipoPerfil getTipo() {
-        return tipo;
-    }
-
-    public StatusValidacaoProfessor getStatusValidacaoProfessor() {
-        return statusValidacaoProfessor;
-    }
+    public TipoPerfil getTipo() { return tipo; }
+    public StatusValidacaoProfessor getStatusValidacaoProfessor() { return statusValidacaoProfessor; }
 }

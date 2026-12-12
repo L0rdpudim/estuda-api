@@ -44,9 +44,7 @@ public class RegistroAuditoria {
     @Column(name = "registrado_em", nullable = false)
     private Instant registradoEm;
 
-    protected RegistroAuditoria() {
-        // Construtor exigido pelo JPA.
-    }
+    protected RegistroAuditoria() {}
 
     public RegistroAuditoria(Long responsavelId, AcaoAdministrativa acao, Long alvoId, String detalhe) {
         this.responsavelId = responsavelId;
