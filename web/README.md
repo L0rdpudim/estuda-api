@@ -6,6 +6,7 @@ Site do Estuda em HTML, CSS e JavaScript puros, integrado à API do Estuda, que 
 
 - **Catálogo:** etapas, anos, matérias e aulas vêm da API. Cada aula tem uma `chave` (ex.: `refracao-da-luz`); se o site tem um módulo de teoria com essa chave, ele é usado. Senão, o site mostra uma página com a descrição e os materiais da aula.
 - **Questões:** só a API conhece o gabarito. O estudante inicia a tentativa, verifica cada questão (a resposta certa e a explicação chegam depois da verificação) e finaliza para salvar o resultado. Professores conferem as questões sem registrar tentativa.
+- **Questionário de personalização:** aparece para o estudante logo após o primeiro login (pode responder ou escolher "Agora não") e pode ser atualizado a qualquer momento no botão "Preferências".
 - **Progresso:** o oficial vem da API (aulas concluídas) e só aparece para o estudante logado. Visitantes leem tudo, sem progresso. As etapas marcadas na trilha da aula ficam só no navegador, como lembrete.
 - **Fica só no site:** teoria, simulações, as perguntas rápidas "Pare e verifique", as atividades de alfabetização e as questões *adaptadas* do ENEM da Refração (não são as questões oficiais).
 
@@ -46,4 +47,4 @@ npm test
 
 O Chromium dos testes fica dentro de `node_modules` (nada é instalado fora desta pasta).
 
-Cobertura: navegação de visitante, cadastro e login (com erro da API), aula completa corrigida pela API com progresso salvo, prática com tabela corrigida campo a campo, token adulterado e aula sem módulo (materiais como texto puro). Qualquer erro de script ou de CSP no console reprova o teste.
+Cobertura: navegação de visitante, cadastro e login (com erro da API), questionário de personalização (responder, não perguntar de novo, atualizar), aula completa corrigida pela API com progresso salvo, prática com tabela corrigida campo a campo, token adulterado e aula sem módulo (materiais como texto puro). Qualquer erro de script ou de CSP no console reprova o teste.

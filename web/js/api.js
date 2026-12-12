@@ -64,6 +64,7 @@
 
   const get = (caminho, opcoes) => requisitar("GET", caminho, undefined, opcoes);
   const post = (caminho, corpo, opcoes) => requisitar("POST", caminho, corpo ?? {}, opcoes);
+  const put = (caminho, corpo, opcoes) => requisitar("PUT", caminho, corpo, opcoes);
   const comLogin = { autenticar: true };
 
   window.EstudaApi = {
@@ -97,6 +98,10 @@
     verificar: (tentativaId, questaoId, resposta) =>
       post(`/tentativas/${tentativaId}/questoes/${questaoId}/verificacao`, resposta, comLogin),
     finalizar: (tentativaId) => post(`/tentativas/${tentativaId}/finalizacao`, undefined, comLogin),
+
+    preferencias: () => get("/preferencias", comLogin),
+    salvarPreferencias: (respostas) => put("/preferencias", respostas, comLogin),
+    ignorarQuestionario: () => post("/preferencias/ignorar", undefined, comLogin),
 
     progresso: () => get("/progresso", comLogin),
     progressoDaDisciplina: (disciplinaId) => get(`/progresso/disciplinas/${disciplinaId}`, comLogin)

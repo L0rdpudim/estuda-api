@@ -35,6 +35,12 @@ class CorsTest {
             .andExpect(status().isOk())
             .andExpect(header().string("Access-Control-Allow-Origin", SITE))
             .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+        // PUT: atualizar as preferências do questionário (#017).
+        mvc.perform(options("/api/v1/preferencias").header("Origin", SITE)
+                .header("Access-Control-Request-Method", "PUT")
+                .header("Access-Control-Request-Headers", "authorization,content-type"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Access-Control-Allow-Origin", SITE));
         mvc.perform(get("/api/v1/catalogo/etapas").header("Origin", SITE))
             .andExpect(status().isOk())
             .andExpect(header().string("Access-Control-Allow-Origin", SITE));

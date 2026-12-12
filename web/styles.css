@@ -1327,3 +1327,8 @@ body.lesson-mode .alphabet-sequence-letter.is-playing { background: var(--green-
 .api-attempt-result { margin-top: 12px; }
 .api-material-text { display: block; white-space: pre-line; }
 @media (max-width: 760px) { .account-name { display: none; } }
+.account-form select { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--page); color: var(--text); font: inherit; }
+.preferences-group { display: block; }
+.preferences-options { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.preferences-options label { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.session-notice-ok { border-color: var(--green); background: var(--green-soft); }

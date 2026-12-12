@@ -87,7 +87,7 @@ public class SecurityConfig {
         });
         var config = new CorsConfiguration();
         config.setAllowedOrigins(permitidas);
-        config.setAllowedMethods(List.of("GET", "POST"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(false);
         config.setMaxAge(3600L);

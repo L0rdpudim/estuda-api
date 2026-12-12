@@ -39,6 +39,11 @@ async function cadastrar(page, perfil = "Estudante") {
   await dialogo.getByLabel(perfil).check();
   await dialogo.getByRole("button", { name: "Criar conta e entrar" }).click();
   await expect(page.locator(".account-name")).toContainText(`Teste ${perfil}`);
+  // No primeiro login do estudante o questionário aparece (RN-017); aqui ele é ignorado.
+  if (perfil === "Estudante") {
+    await page.locator("#preferencesDialog").getByRole("button", { name: "Agora não" }).click();
+    await expect(page.locator("#preferencesDialog")).toHaveCount(0);
+  }
   return email;
 }
 const gabarito = (questaoId) => JSON.parse(sql(`SELECT gabarito::text FROM tb_questao WHERE id = ${Number(questaoId)};`));
@@ -162,4 +167,52 @@ test("aula sem módulo no site: materiais da API como texto puro e links seguros
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   await expect(page.locator(".lesson-references img")).toHaveCount(0);
   await expect(page.locator(".api-material-text")).toHaveText("Texto <b>sem</b> HTML");
+});
+
+test("questionário: aparece no primeiro login, salva pela API e pode ser atualizado depois (RN-017 a RN-019)", async ({ page }) => {
+  await page.goto("/");
+  const email = novoEmail("questionario");
+  await page.getByRole("button", { name: "Entrar" }).first().click();
+  const conta = page.locator("#accountDialog");
+  await conta.getByRole("tab", { name: "Criar conta" }).click();
+  await conta.getByLabel("Nome").fill("Teste Questionário");
+  await conta.locator("#signupForm").getByLabel("E-mail").fill(email);
+  await conta.locator("#signupForm").getByLabel(/Senha/).fill(SENHA);
+  await conta.getByRole("button", { name: "Criar conta e entrar" }).click();
+
+  const questionario = page.locator("#preferencesDialog");
+  await expect(questionario).toBeVisible();
+  await questionario.getByRole("button", { name: "Salvar preferências" }).click();
+  await expect(questionario.locator(".account-feedback")).toContainText("ENEM");   // obrigatório
+  await questionario.getByLabel("Ano escolar").selectOption({ label: "3º ano · Ensino Médio" });
+  await questionario.getByLabel("Física").check();
+  await questionario.getByLabel("Vídeos").check();
+  await questionario.getByLabel("Sim", { exact: true }).check();
+  await questionario.getByRole("button", { name: "Salvar preferências" }).click();
+  await expect(page.locator("#sessionNotice")).toContainText("Preferências salvas.");
+  expect(sql(`SELECT p.situacao || ':' || p.interesse_enem || ':' || d.nome || ':' || m.metodologia
+              FROM tb_preferencia_estudo p JOIN tb_usuario u ON u.id = p.usuario_id
+              JOIN tb_preferencia_disciplina pd ON pd.usuario_id = p.usuario_id JOIN tb_disciplina d ON d.id = pd.disciplina_id
+              JOIN tb_preferencia_metodologia m ON m.usuario_id = p.usuario_id WHERE u.email = '${email}';`))
+    .toBe("RESPONDIDO:true:Física:VIDEO");
+
+  // Ao entrar de novo, não pergunta outra vez; "Preferências" abre com as respostas e atualiza.
+  await page.getByRole("button", { name: "Sair" }).click();
+  await page.getByRole("button", { name: "Entrar" }).first().click();
+  await page.locator("#loginForm").getByLabel("E-mail").fill(email);
+  await page.locator("#loginForm").getByLabel("Senha").fill(SENHA);
+  await page.locator("#loginForm").getByRole("button", { name: "Entrar" }).click();
+  await expect(page.locator(".account-name")).toBeVisible();
+  await expect(page.locator("#preferencesDialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Preferências" }).click();
+  await expect(questionario.getByLabel("Física")).toBeChecked();
+  await questionario.getByLabel("Física").uncheck();
+  await questionario.getByLabel("Matemática").check();
+  await questionario.getByLabel("Não", { exact: true }).check();
+  await questionario.getByRole("button", { name: "Salvar preferências" }).click();
+  await expect(questionario).toHaveCount(0);
+  expect(sql(`SELECT p.interesse_enem || ':' || string_agg(d.nome, ',') FROM tb_preferencia_estudo p
+              JOIN tb_usuario u ON u.id = p.usuario_id JOIN tb_preferencia_disciplina pd ON pd.usuario_id = p.usuario_id
+              JOIN tb_disciplina d ON d.id = pd.disciplina_id WHERE u.email = '${email}' GROUP BY p.interesse_enem;`))
+    .toBe("false:Matemática");
 });
