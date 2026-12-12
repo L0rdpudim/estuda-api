@@ -242,7 +242,7 @@ As atividades **exigem login** (RN-037): sem token, a resposta é `401`. Só apa
 | `GET` | `/api/v1/progresso/disciplinas/{id}` | Progresso e taxas da disciplina e situação de cada aula (primeiro, melhor e último resultado) |
 | `GET` | `/api/v1/progresso/enem` | Indicadores do ENEM, separados: resultados por prova e taxa de acerto por disciplina |
 | `GET` | `/api/v1/enem/provas` | Provas do ENEM com questões publicadas, da mais recente para a mais antiga |
-| `GET` | `/api/v1/enem/provas/{id}/questoes?disciplinaId=` | Prova completa na ordem dos números (ou só uma disciplina dela), sem gabarito |
+| `GET` | `/api/v1/enem/provas/{id}/questoes?disciplinaId=` | Prova completa na ordem dos números (ou só uma disciplina dela), sem gabarito; cada questão traz `provaEnemId` e `numero` |
 | `GET` | `/api/v1/enem/disciplinas` | Disciplinas com questões do ENEM |
 | `GET` | `/api/v1/enem/disciplinas/{id}/questoes?quantidade=10` | Sorteio entre as questões do ENEM da disciplina (1 a 45), sem gabarito |
 
