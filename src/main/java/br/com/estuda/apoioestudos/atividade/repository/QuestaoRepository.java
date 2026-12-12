@@ -25,6 +25,23 @@ public interface QuestaoRepository extends JpaRepository<Questao, Long> {
         """, nativeQuery = true)
     List<Questao> sortearPratica(Long disciplinaId, int quantidade);
 
+    /** Prova completa do ENEM, ou só uma disciplina dela, na ordem dos números (RN-029, RN-031). */
+    @Query("""
+        select q from Questao q
+        where q.provaEnem.id = :provaId and q.situacao = :publicado
+            and (:disciplinaId is null or q.disciplina.id = :disciplinaId)
+        order by q.ordem
+        """)
+    List<Questao> daProvaEnem(Long provaId, Long disciplinaId, SituacaoPublicacao publicado);
+
+    /** Sorteio sem repetição entre as questões publicadas do ENEM da disciplina, de qualquer prova (RN-030). */
+    @Query(value = """
+        SELECT * FROM tb_questao
+        WHERE disciplina_id = :disciplinaId AND uso = 'ENEM' AND situacao = 'PUBLICADO'
+        ORDER BY random() LIMIT :quantidade
+        """, nativeQuery = true)
+    List<Questao> sortearEnem(Long disciplinaId, int quantidade);
+
     /** Aulas publicadas com questões publicadas, das disciplinas pedidas, na ordem (P2). */
     @Query("""
         select distinct new br.com.estuda.apoioestudos.atividade.repository.AulaComQuestoes(
